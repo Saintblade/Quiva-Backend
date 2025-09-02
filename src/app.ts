@@ -29,7 +29,7 @@ app.use('/api/comic', comicRoutes);
 app.use('/api/waitlist', waitlistRoutes);
 
 // Health check
-app.get('/health', (_req: Request, res: Response) => {
+app.get('/', (_req: Request, res: Response) => {
   res.json({ status: 'OK', message: 'Server is running' });
 });
 
