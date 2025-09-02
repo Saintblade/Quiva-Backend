@@ -4,21 +4,22 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = __importDefault(require("express"));
-const authController_1 = require("../controllers/authController");
-const auth_1 = require("../middleware/auth");
-const multer_1 = __importDefault(require("../utils/multer"));
-const kycController_1 = require("../controllers/kycController");
+const auth_controller_1 = __importDefault(require("../controllers/auth.controller"));
+const auth_middleware_1 = __importDefault(require("../middleware/auth.middleware"));
+const express_rate_limit_1 = __importDefault(require("express-rate-limit"));
 const router = express_1.default.Router();
-router.get("/user", authController_1.allUser);
-router.post("/register", authController_1.register);
-router.post("/login", authController_1.login);
-router.get("/profile", auth_1.auth, authController_1.UserProfile);
-router.get("/check_out/:walletAddress", auth_1.auth, authController_1.getCheckoutData);
-router.get("/verify/:id", auth_1.auth, authController_1.verifyUser);
-router.put("/remove-role/:id", auth_1.auth, authController_1.removeUserRole);
-router.get("/user/:id", auth_1.auth, authController_1.SingleUser);
-router.patch("/profile", auth_1.auth, authController_1.updateUserProfile);
-router.post('/kyc/upload', auth_1.auth, multer_1.default.uploadSingle('kycDocuments'), kycController_1.uploadKycDocuments);
-router.get('/kyc/status', auth_1.auth, kycController_1.getKycStatus);
-router.post('/kyc/admin/update', auth_1.auth, kycController_1.verifyKYC);
+// Rate limiter for auth endpoints
+const authLimiter = (0, express_rate_limit_1.default)({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 5, // 5 requests per window
+    message: 'Too many attempts, please try again later'
+});
+// Email authentication routes
+router.post('/email/send-otp', authLimiter, auth_controller_1.default.sendEmailOTP);
+router.post('/email/verify-otp', authLimiter, auth_controller_1.default.verifyEmailOTP);
+// Wallet authentication routes
+router.post('/wallet/message', auth_controller_1.default.getWalletMessage);
+router.post('/wallet/verify', authLimiter, auth_controller_1.default.verifyWalletSignature);
+// Protected route - Get current user
+router.get('/me', auth_middleware_1.default, auth_controller_1.default.getCurrentUser);
 exports.default = router;
