@@ -55,12 +55,15 @@ class BlockchainService {
       // Convert royalty percentage to basis points (10% = 1000)
       const royaltyBasisPoints = royaltyPercentage * 100;
 
+      await this.approveCreator(this.wallet.address);
+
       const tx = await this.contract.mintComic(
         comicId,
         metadataURI,
         priceInWei,
         maxSupply,
-        royaltyBasisPoints
+        royaltyBasisPoints,
+       
       );
 
       const receipt = await tx.wait();

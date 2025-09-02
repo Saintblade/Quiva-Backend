@@ -5,7 +5,10 @@
   "main": "dist/app.js",
   "scripts": {
     "dev": "nodemon --exec ts-node src/app.ts",
-    "quick": "nodemon --exec ts-node src/quick-test.ts",
+    "quick": "nodemon --exec ts-node src/script/quick-test.ts",
+    "signer": "nodemon --exec ts-node src/script/signtx-generator.ts",
+    "creator": "nodemon --exec ts-node src/script/creator-test.ts",
+    "waitlist": "nodemon --exec ts-node src/script/waitlist-test.ts",
     "build": "tsc",
     "start": "node dist/app.js",
     "test": "jest",

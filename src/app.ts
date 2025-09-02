@@ -8,6 +8,7 @@ import authRoutes from './routes/authRoutes';
 import userRoutes from './routes/userRoutes'
 import creatorRoutes from './routes/creatorRoutes';
 import comicRoutes from './routes/comicRoutes';
+import waitlistRoutes from './routes/waitlistRoutes';
 const app: Application = express();
 
 // Connect to database
@@ -25,6 +26,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/user', userRoutes);
 app.use('/api/creator', creatorRoutes);
 app.use('/api/comic', comicRoutes);
+app.use('/api/waitlist', waitlistRoutes);
 
 // Health check
 app.get('/health', (_req: Request, res: Response) => {
@@ -53,7 +55,8 @@ app.listen(PORT, () => {
 ║   - Auth: /api/auth                    ║
 ║   - User: /api/user                    ║
 ║   - Creator: /api/creator              ║
-║   - Comic: /api/comic                  ║
+║   - Comic: /api/comic  
+    - Waitlist /api/waitlist             ║
 ╚════════════════════════════════════════╝
   `);
 });
