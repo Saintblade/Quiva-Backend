@@ -2,6 +2,8 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 import express, { Application, Request, Response, NextFunction } from 'express';
+import swaggerUi from "swagger-ui-express";
+import swaggerSpec from "./swagger";
 import cors from 'cors';
 import connectDB from './config/db';
 import authRoutes from './routes/authRoutes';
@@ -20,6 +22,9 @@ app.use(cors({
   credentials: true
 }));
 app.use(express.json());
+
+// Swagger docs
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // Routes
 app.use('/api/auth', authRoutes);
