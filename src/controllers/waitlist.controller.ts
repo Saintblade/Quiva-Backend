@@ -24,6 +24,7 @@ class WaitlistController {
       // Check if email is valid format
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(email)) {
+        
         res.status(400).json({
           success: false,
           message: 'Please provide a valid email address'

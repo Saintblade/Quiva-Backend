@@ -3,8 +3,10 @@ import nodemailer, { Transporter } from 'nodemailer';
 
 class WaitlistEmailService {
   private transporter: Transporter;
+  private websiteURL: string;
 
   constructor() {
+    this.websiteURL = process.env.WEBSITE_URL || 'http://localhost:3000';
     this.transporter = nodemailer.createTransport({
       host: process.env.EMAIL_HOST || 'smtp.gmail.com',
       port: parseInt(process.env.EMAIL_PORT || '587'),
@@ -19,7 +21,8 @@ class WaitlistEmailService {
   // Send verification email for waitlist
   async sendWaitlistVerification(email: string, token: string): Promise<void> {
     try {
-      const verificationUrl = `${process.env.BACKEND_URL || 'http://localhost:3000'}/api/waitlist/verify/${token}`;
+      const verificationUrl = `${this.websiteURL}/waitlist/verify?email=${encodeURIComponent(email)}&token=${token}`;
+      // const verificationUrl = `${process.env.BACKEND_URL || 'http://localhost:3000'}/api/waitlist/verify/${token}`;
 
       const html = `
         <!DOCTYPE html>
@@ -48,7 +51,7 @@ class WaitlistEmailService {
             }
             
             .header {
-              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              background: #1C1C1C;
               padding: 40px 30px;
               text-align: center;
             }
@@ -100,8 +103,8 @@ class WaitlistEmailService {
               max-width: 300px;
               margin: 30px auto;
               padding: 16px 32px;
-              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-              color: white;
+              background: #1C1C1C;
+              color: #fff;
               text-decoration: none;
               border-radius: 50px;
               font-weight: 600;
@@ -145,7 +148,7 @@ class WaitlistEmailService {
             .divider {
               width: 60px;
               height: 4px;
-              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              background: #E57226;
               margin: 20px auto;
               border-radius: 2px;
             }
@@ -257,7 +260,7 @@ If you didn't sign up for Quiva, you can safely ignore this email.
             }
             
             .header {
-              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              background: #1C1C1C;
               padding: 40px 30px;
               text-align: center;
             }
@@ -294,7 +297,7 @@ If you didn't sign up for Quiva, you can safely ignore this email.
             }
             
             .position-badge {
-              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              background: #1C1C1C;
               color: white;
               display: inline-block;
               padding: 12px 24px;
