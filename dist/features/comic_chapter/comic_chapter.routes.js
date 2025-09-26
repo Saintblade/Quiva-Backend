@@ -1,0 +1,11 @@
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+const express_1 = require("express");
+const comic_chapter_controller_1 = require("./comic_chapter.controller");
+const router = (0, express_1.Router)();
+router.post("/", comic_chapter_controller_1.chapterController.create);
+router.get("/:id", comic_chapter_controller_1.chapterController.getOne);
+router.get("/comic/:comicId", comic_chapter_controller_1.chapterController.getByComic);
+router.put("/:id", comic_chapter_controller_1.chapterController.update);
+router.delete("/:id", comic_chapter_controller_1.chapterController.delete);
+exports.default = router;

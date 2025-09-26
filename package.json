@@ -12,6 +12,7 @@
     "build": "tsc",
     "start": "node dist/app.js",
     "test": "jest",
+    "create_module": "ts-node src/create-feature.ts",
     "lint": "eslint src/**/*.ts --fix"
   },
   "dependencies": {
