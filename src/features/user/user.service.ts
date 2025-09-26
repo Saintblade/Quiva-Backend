@@ -1,0 +1,110 @@
+import { ethers } from "ethers";
+import { createOTP, verifyOTP } from "../otp/otp.service";
+import userRepository from "./user.repository";
+import { IUser } from "./user.type";
+import jwtService from "../../services/auth/jwt.service";
+
+class UserService {
+  async createUser(data: IUser) {
+    const usernameTaken = data.username
+      ? await userRepository.isUsernameTaken(data.username)
+      : false;
+
+    if (usernameTaken) {
+      throw new Error("Username already taken");
+    }
+
+    return userRepository.create(data);
+  }
+
+  async getWalletMessage(walletAddress: string) {
+    const normalizedAddress = walletAddress.toLowerCase();
+    const nonce = Math.floor(Math.random() * 1000000).toString();
+
+    let user = await userRepository.findByEntity({
+      walletAddress: normalizedAddress,
+    });
+
+    if (!user) {
+      user = await userRepository.create({
+        walletAddress: normalizedAddress,
+        nonce,
+      });
+    } else {
+      user.nonce = nonce;
+      await user.save();
+    }
+
+    const message = `Welcome to Quiva!\n\nSign this message to verify your wallet.\n\nWallet: ${normalizedAddress}\nNonce: ${nonce}`;
+
+    return { message, user };
+  }
+
+  async verifyWalletSignature(
+    walletAddress: string,
+    message: string,
+    signature: string
+  ) {
+    const normalizedAddress = walletAddress.toLowerCase();
+
+    const user = await userRepository.findByEntity({
+      walletAddress: normalizedAddress,
+    });
+    if (!user) throw new Error("User not found. Request message first.");
+    const recoveredAddress = ethers.verifyMessage(message, signature);
+    if (recoveredAddress.toLowerCase() !== normalizedAddress) {
+      throw new Error("Invalid signature");
+    }
+    user.nonce = undefined;
+    user.lastLogin = new Date();
+    await user.save();
+
+    const token = jwtService.generateToken(user._id.toString());
+
+    return {
+      token,
+      user: {
+        id: user._id.toString(),
+        walletAddress: user.walletAddress,
+        role: user.role,
+        username: user.username,
+        email: user.email,
+      },
+      isNewUser: !user.username,
+    };
+  }
+
+  async getUserById(id: string) {
+    return userRepository.findById(id);
+  }
+
+  async getUsers(limit = 20, skip = 0) {
+    return userRepository.getAll(undefined, {}, undefined, limit, skip);
+  }
+
+  async updateUser(id: string, data: Partial<IUser>) {
+    // Ensure email uniqueness if updating email
+    if (data.email) {
+      const existing = await userRepository.findByEntity({ email: data.email });
+      if (existing && existing._id.toString() !== id) {
+        throw new Error("Email already taken");
+      }
+    }
+    return userRepository.updateById(id, data as any);
+  }
+
+  async deleteUser(id: string) {
+    return userRepository.deleteById(id);
+  }
+
+  async requestOTPForUser(userId: string, email?: string) {
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    return createOTP(userId, email || "", code);
+  }
+
+  async verifyUserOTP(userId: string, code: string) {
+    return verifyOTP(userId, code);
+  }
+}
+
+export const userService = new UserService();

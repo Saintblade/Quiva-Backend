@@ -1,0 +1,164 @@
+import { Types, Model, Document } from "mongoose";
+// import { z } from "zod";
+
+/**
+ * Roles available in the system
+ */
+export enum Roles {
+  READER = "reader",
+  CREATOR = "creator",
+  ADMIN = "admin",
+  SUPERADMIN = "superadmin",
+}
+
+/**
+ * User interface
+ */
+export interface IUser {
+  email?: string;
+  emailVerified: boolean;
+  walletAddress?: string;
+  username?: string;
+  displayName?: string;
+  bio?: string;
+  avatar?: string;
+  role: Roles[];
+  creatorProfile?: {
+    penName?: string;
+    genres?: string[];
+    verified: boolean;
+  };
+  onboardingCompleted: boolean;
+  createdAt: Date;
+  lastLogin: Date;
+}
+
+/**
+ * Mongoose User Document
+ */
+export interface IUserDocument extends IUser, Document<Types.ObjectId> {
+  _id: Types.ObjectId;
+}
+
+/**
+ * Mongoose User Model with custom static methods
+ */
+export interface IUserModel extends Model<IUserDocument> {
+  isUsernameTaken(username: string, excludeUserId?: string): Promise<boolean>;
+}
+
+/**
+ * OTP Interfaces
+ */
+export interface IOTP {
+  email: string;
+  code: string;
+  createdAt: Date;
+}
+
+/**
+ * Namespaced Auth Requests & Responses
+ */
+export namespace Auth {
+  export interface SendOTPRequest {
+    email: string;
+  }
+
+  export interface VerifyOTPRequest {
+    email: string;
+    code: string;
+  }
+
+  export interface WalletMessageRequest {
+    walletAddress: string;
+  }
+
+  export interface WalletVerifyRequest {
+    walletAddress: string;
+    message: string;
+    signature: string;
+  }
+
+  export interface AuthResponse {
+    success: boolean;
+    message?: string;
+    token?: string;
+    user?: {
+      id: string;
+      email?: string;
+      walletAddress?: string;
+      role: string;
+      username?: string;
+    };
+    isNewUser?: boolean;
+  }
+}
+
+/**
+ * Onboarding & Profile Management
+ */
+export interface OnboardingRequest {
+  username: string;
+  displayName?: string;
+  bio?: string;
+  role: "reader" | "creator";
+  penName?: string;
+  genres?: string[];
+}
+
+export interface ProfileUpdateRequest {
+  displayName?: string;
+  bio?: string;
+  penName?: string;
+  genres?: string[];
+}
+
+export interface CheckUsernameRequest {
+  username: string;
+}
+
+export interface ProfileResponse {
+  success: boolean;
+  message?: string;
+  user?: {
+    id: string;
+    email?: string;
+    walletAddress?: string;
+    username: string;
+    displayName?: string;
+    bio?: string;
+    avatar?: string;
+    role: string;
+    creatorProfile?: {
+      penName?: string;
+      genres?: string[];
+      verified: boolean;
+    };
+    onboardingCompleted: boolean;
+  };
+}
+
+/**
+ * Runtime validation schemas using zod
+ */
+// export const OnboardingRequestSchema = z.object({
+//   username: z.string().min(3),
+//   displayName: z.string().optional(),
+//   bio: z.string().optional(),
+//   role: z.enum(["reader", "creator"]),
+//   penName: z.string().optional(),
+//   genres: z.array(z.string()).optional(),
+// });
+
+// export const ProfileUpdateRequestSchema = z.object({
+//   displayName: z.string().optional(),
+//   bio: z.string().optional(),
+//   penName: z.string().optional(),
+//   genres: z.array(z.string()).optional(),
+// });
+
+/**
+ * Utility function for role checking
+ */
+export const hasRole = (user: IUser, role: Roles): boolean =>
+  user.role.includes(role);
