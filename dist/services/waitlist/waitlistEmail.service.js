@@ -14,8 +14,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 const nodemailer_1 = __importDefault(require("nodemailer"));
 class WaitlistEmailService {
-    websiteURL = process.env.WEBSITE_URL || 'http://localhost:3000';
     constructor() {
+        this.websiteURL = process.env.WEBSITE_URL || 'http://localhost:3000';
         this.transporter = nodemailer_1.default.createTransport({
             host: process.env.EMAIL_HOST || 'smtp.gmail.com',
             port: parseInt(process.env.EMAIL_PORT || '587'),
@@ -30,8 +30,8 @@ class WaitlistEmailService {
     sendWaitlistVerification(email, token) {
         return __awaiter(this, void 0, void 0, function* () {
             try {
-                // const verificationUrl = `${process.env.BACKEND_URL || 'http://localhost:3000'}/api/waitlist/verify/${token}`;
                 const verificationUrl = `${this.websiteURL}/waitlist/verify?email=${encodeURIComponent(email)}&token=${token}`;
+                // const verificationUrl = `${process.env.BACKEND_URL || 'http://localhost:3000'}/api/waitlist/verify/${token}`;
                 const html = `
         <!DOCTYPE html>
         <html>
@@ -112,7 +112,7 @@ class WaitlistEmailService {
               margin: 30px auto;
               padding: 16px 32px;
               background: #1C1C1C;
-              color: white;
+              color: #fff;
               text-decoration: none;
               border-radius: 50px;
               font-weight: 600;

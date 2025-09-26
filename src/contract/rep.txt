@@ -1,0 +1,25 @@
+import { model, Schema, Document } from "mongoose";
+import Repository from "./repository";
+
+interface IUser {
+  email: string;
+  name: string;
+}
+
+interface IUserDocument extends IUser, Document {}
+
+const userSchema = new Schema<IUserDocument>(
+  {
+    email: { type: String, required: true },
+    name: { type: String, required: true },
+  },
+  { timestamps: true }
+);
+
+const UserModel = model<IUserDocument>("User", userSchema);
+
+class UserRepository extends Repository<IUser, IUserDocument> {
+  constructor() {
+    super(UserModel);
+  }
+}
