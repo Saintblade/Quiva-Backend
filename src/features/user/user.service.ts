@@ -1,7 +1,7 @@
 import { ethers } from "ethers";
 import { createOTP, verifyOTP } from "../otp/otp.service";
 import userRepository from "./user.repository";
-import { IUser } from "./user.type";
+import { BecomeCreatorInput, IUser, Roles } from "./user.type";
 import jwtService from "../../services/auth/jwt.service";
 
 class UserService {
@@ -40,7 +40,7 @@ class UserService {
     return { message, user };
   }
 
-  async verifyWalletSignature(
+  async verifyWallet(
     walletAddress: string,
     message: string,
     signature: string
@@ -51,29 +51,18 @@ class UserService {
       walletAddress: normalizedAddress,
     });
     if (!user) throw new Error("User not found. Request message first.");
-    const recoveredAddress = ethers.verifyMessage(message, signature);
-    if (recoveredAddress.toLowerCase() !== normalizedAddress) {
-      throw new Error("Invalid signature");
-    }
+
+    // const recoveredAddress = ethers.verifyMessage(message, signature);
+    // if (recoveredAddress.toLowerCase() !== normalizedAddress) {
+    //   throw new Error("Invalid signature");
+    // }
     user.nonce = undefined;
+    user.onboardingCompleted = true;
     user.lastLogin = new Date();
     await user.save();
 
-    const token = jwtService.generateToken(user._id.toString());
-
-    return {
-      token,
-      user: {
-        id: user._id.toString(),
-        walletAddress: user.walletAddress,
-        role: user.role,
-        username: user.username,
-        email: user.email,
-      },
-      isNewUser: !user.username,
-    };
+    return user;
   }
-
   async getUserById(id: string) {
     return userRepository.findById(id);
   }
@@ -82,8 +71,89 @@ class UserService {
     return userRepository.getAll(undefined, {}, undefined, limit, skip);
   }
 
+  async becomeCreator(input: BecomeCreatorInput) {
+    const { userId, penName, genres } = input;
+    const user = await userRepository.findById(userId);
+    if (!user) {
+      throw new Error("User not found");
+    }
+
+    if (!user.role.includes(Roles.CREATOR)) {
+      user.role.push(Roles.CREATOR);
+    }
+
+    user.creatorProfile = {
+      ...user.creatorProfile,
+      penName: penName || user.creatorProfile!.penName,
+      genres: genres || user.creatorProfile!.genres,
+      verified: user.creatorProfile!.verified || false,
+    };
+    user.save();
+    return user;
+  }
+  async updateProfile(id: string, data: Partial<IUser>) {
+    const { displayName, bio, avatar, banner } = data;
+
+    const user = await userRepository.findById(id);
+    if (!user) throw new Error("User not found");
+
+    if (displayName !== undefined) user.displayName = displayName;
+    if (bio !== undefined) user.bio = bio;
+    if (avatar !== undefined) user.avatar = avatar;
+    if (banner !== undefined) user.banner = banner;
+
+    await user.save();
+    return user;
+  }
+
+  async updateEmail(id: string, email: string) {
+    const existing = await userRepository.findByEntity({ email });
+    if (existing && existing._id.toString() !== id) {
+      throw new Error("Email already taken");
+    }
+
+    const user = await userRepository.updateById(id, {
+      email,
+      emailVerified: false,
+    } as any);
+
+    if (!user) throw new Error("User not found");
+    return user;
+  }
+
+  async updateUsername(id: string, username: string) {
+    const isTaken = await userRepository.isUsernameTaken(username, id);
+    if (isTaken) throw new Error("Username already taken");
+
+    const user = await userRepository.updateById(id, { username } as any);
+    if (!user) throw new Error("User not found");
+
+    return user;
+  }
+  async addRole(userId: string, role: Roles) {
+    const user = await userRepository.findById(userId);
+    if (!user) throw new Error("User not found");
+
+    if (!user.role.includes(role)) {
+      user.role.push(role);
+      await user.save();
+    }
+
+    return user;
+  }
+  async removeRole(userId: string, role: Roles) {
+    const user = await userRepository.findById(userId);
+    if (!user) throw new Error("User not found");
+
+    if (user.role.includes(role)) {
+      user.role = user.role.filter((r) => r !== role);
+      await user.save();
+    }
+
+    return user;
+  }
+
   async updateUser(id: string, data: Partial<IUser>) {
-    // Ensure email uniqueness if updating email
     if (data.email) {
       const existing = await userRepository.findByEntity({ email: data.email });
       if (existing && existing._id.toString() !== id) {

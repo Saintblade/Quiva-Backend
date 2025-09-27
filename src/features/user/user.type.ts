@@ -22,6 +22,7 @@ export interface IUser {
   bio?: string;
   nonce?: string;
   avatar?: string;
+  banner?: string;
   role: Roles[];
   creatorProfile?: ICreatorProfile;
   onboardingCompleted: boolean;
@@ -66,3 +67,9 @@ export type TUserUpdate = Partial<TUserCreate>;
 
 export const hasRole = (user: IUser, role: Roles): boolean =>
   user.role.includes(role);
+
+export interface BecomeCreatorInput {
+  userId: string;
+  penName?: string;
+  genres?: string[];
+}

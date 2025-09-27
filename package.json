@@ -13,6 +13,7 @@
     "start": "node dist/app.js",
     "test": "jest",
     "create_module": "ts-node src/create-feature.ts",
+    "seed": "ts-node src/seed/seed_user_creator.ts",
     "lint": "eslint src/**/*.ts --fix"
   },
   "dependencies": {

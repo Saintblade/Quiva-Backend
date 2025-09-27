@@ -24,6 +24,11 @@ const UserSchema = new Schema<IUserDocument, IUserModel>(
     displayName: { type: String },
     bio: { type: String },
     avatar: { type: String },
+    banner: {
+      type: String,
+      default: "https://avatar.iran.liara.run/username?username=Default+User",
+    },
+
     role: {
       type: [String],
       enum: Object.values(Roles),
@@ -48,6 +53,15 @@ UserSchema.statics.isUsernameTaken = async function (
   const user = await this.findOne(query).lean();
   return !!user;
 };
+
+UserSchema.pre("save", function (next) {
+  if (!this.banner && this.username) {
+    this.banner = `https://avatar.iran.liara.run/username?username=${encodeURIComponent(
+      this.username
+    )}`;
+  }
+  next();
+});
 
 export const UserModel = mongoose.model<IUserDocument, IUserModel>(
   "User",

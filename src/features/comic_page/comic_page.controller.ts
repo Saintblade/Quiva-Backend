@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { pageService } from "./comic_page.service";
+import { ErrorHandler } from "../../error/ResponseHandler";
 
 export const pageController = {
   async create(req: Request, res: Response) {
@@ -7,7 +8,7 @@ export const pageController = {
       const page = await pageService.createPage(req.body);
       res.status(201).json(page);
     } catch (err: any) {
-      res.status(400).json({ message: err.message });
+      ErrorHandler(res, err.message, 400);
     }
   },
 
@@ -23,7 +24,7 @@ export const pageController = {
 
       res.status(201).json(pages);
     } catch (err: any) {
-      res.status(400).json({ message: err.message });
+      ErrorHandler(res, err.message, 400);
     }
   },
 
@@ -33,7 +34,7 @@ export const pageController = {
       if (!page) return res.status(404).json({ message: "Page not found" });
       res.json(page);
     } catch (err: any) {
-      res.status(400).json({ message: err.message });
+      ErrorHandler(res, err.message, 400);
     }
   },
 
@@ -42,7 +43,7 @@ export const pageController = {
       const pages = await pageService.getPagesByChapter(req.params.chapterId);
       res.json(pages);
     } catch (err: any) {
-      res.status(400).json({ message: err.message });
+      ErrorHandler(res, err.message, 400);
     }
   },
 
@@ -51,7 +52,7 @@ export const pageController = {
       const page = await pageService.updatePage(req.params.id, req.body);
       res.json(page);
     } catch (err: any) {
-      res.status(400).json({ message: err.message });
+      ErrorHandler(res, err.message, 400);
     }
   },
 
@@ -60,7 +61,7 @@ export const pageController = {
       await pageService.deletePage(req.params.id);
       res.json({ message: "Page deleted" });
     } catch (err: any) {
-      res.status(400).json({ message: err.message });
+      ErrorHandler(res, err.message, 400);
     }
   },
 };

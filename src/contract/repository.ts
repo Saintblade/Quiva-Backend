@@ -9,6 +9,15 @@ import {
 } from "mongoose";
 import { IRepository } from "./IRepository";
 
+export type PopulateField =
+  | string 
+  | {
+      path: string;
+      select?: string;
+      populate?: PopulateField | PopulateField[];
+      options?: any;
+    };
+
 class Repository<T extends Document> implements IRepository<T> {
   protected readonly _model: Model<T>;
 
@@ -24,12 +33,10 @@ class Repository<T extends Document> implements IRepository<T> {
     }
   }
 
-
-
   async getAll(
     selectField?: string | string[],
     query?: FilterQuery<T>,
-    populateFields?: string | string[] | { path: string; select: string }[],
+    populateFields?: PopulateField | PopulateField[],
     limit = 20,
     skip = 0
   ): Promise<T[]> {
@@ -51,7 +58,7 @@ class Repository<T extends Document> implements IRepository<T> {
 
   async findById(
     id: string,
-    populateFields?: string | string[] | { path: string; select: string }[]
+    populateFields?: PopulateField | PopulateField[]
   ): Promise<T | null> {
     this.validateObjectId(id);
     try {
@@ -66,7 +73,7 @@ class Repository<T extends Document> implements IRepository<T> {
   async findByEntity(
     query: FilterQuery<T>,
     selectField?: string | string[],
-    populateFields?: string | string[] | { path: string; select: string }[]
+    populateFields?: PopulateField | PopulateField[]
   ): Promise<T | null> {
     try {
       const fieldsToSelect = this.formatSelectFields(selectField);
@@ -81,7 +88,7 @@ class Repository<T extends Document> implements IRepository<T> {
   async findMany(
     query: FilterQuery<T>,
     selectField?: string | string[],
-    populateFields?: string | string[] | { path: string; select: string }[],
+    populateFields?: PopulateField | PopulateField[],
     limit = 50,
     skip = 0
   ): Promise<T[]> {
@@ -203,23 +210,33 @@ class Repository<T extends Document> implements IRepository<T> {
 
   private applyPopulate(
     queryBuilder: any,
-    populateFields?: string | string[] | { path: string; select: string }[]
+    populateFields?: PopulateField | PopulateField[]
   ): any {
-    if (populateFields) {
-      if (Array.isArray(populateFields)) {
-        populateFields.forEach((popField) => {
-          queryBuilder =
-            typeof popField === "string"
-              ? queryBuilder.populate(popField)
-              : queryBuilder.populate({
-                  path: popField.path,
-                  select: popField.select,
-                });
-        });
+    if (!populateFields) return queryBuilder;
+
+    const applySinglePopulate = (query: any, popField: PopulateField) => {
+      if (typeof popField === "string") {
+        return query.populate(popField);
       } else {
-        queryBuilder = queryBuilder.populate(populateFields);
+        const { path, select, populate, options } = popField;
+        const populateConfig: any = { path };
+
+        if (select) populateConfig.select = select;
+        if (populate) populateConfig.populate = populate;
+        if (options) populateConfig.options = options; 
+
+        return query.populate(populateConfig);
       }
+    };
+
+    if (Array.isArray(populateFields)) {
+      populateFields.forEach((popField) => {
+        queryBuilder = applySinglePopulate(queryBuilder, popField);
+      });
+    } else {
+      queryBuilder = applySinglePopulate(queryBuilder, populateFields);
     }
+
     return queryBuilder;
   }
 
