@@ -20,7 +20,22 @@ class ComicService {
   }
 
   async getComicById(id: string) {
-    return comicRepository.findById(id, ["creatorId", "chapters"]);
+    return comicRepository.findById(id, [
+      {
+        path: "creatorId",
+        select: "username avatar",
+      },
+      {
+        path: "chapters",
+        select: "title totalPages chapterNumber createdAt",
+        options: { sort: { chapterNumber: 1 } },
+        populate: {
+          path: "pages",
+          select: "pageNumber imageUrl",
+          options: { sort: { pageNumber: 1 } },
+        },
+      },
+    ]);
   }
 
   async getComics(limit = 20, skip = 0) {

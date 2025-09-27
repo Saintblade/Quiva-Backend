@@ -1,18 +1,16 @@
 import { Request, Response } from "express";
 import { comicService } from "./comic.service";
+import { ErrorHandler, ResponseHandler } from "../../error/ResponseHandler";
 
 export const comicController = {
   async create(req: Request, res: Response) {
     try {
-      // const filePath = req.file?.path;
-      // const filePath = req.file as { [fieldname: string]: Express.Multer.File[] };
-      // const filePath = req.files as { [fieldname: string]: Express.Multer.File };
       const file = req.file as Express.Multer.File | undefined;
       const filePath = file?.path;
       const comic = await comicService.createComic(req.body, filePath);
-      res.status(201).json(comic);
+      return ResponseHandler(res, 201, "Comic Created Successfull", { comic });
     } catch (err: any) {
-      res.status(400).json({ message: err.message });
+      ErrorHandler(res,err.message,400)
     }
   },
 
@@ -20,9 +18,9 @@ export const comicController = {
     try {
       const comic = await comicService.getComicById(req.params.id);
       if (!comic) return res.status(404).json({ message: "Comic not found" });
-      res.json(comic);
+      return ResponseHandler(res, 200, "Single Comic ", { comic });
     } catch (err: any) {
-      res.status(400).json({ message: err.message });
+      ErrorHandler(res,err.message,400)
     }
   },
 
@@ -31,18 +29,18 @@ export const comicController = {
       const limit = Number(req.query.limit) || 20;
       const skip = Number(req.query.skip) || 0;
       const comics = await comicService.getComics(limit, skip);
-      res.json(comics);
+      return ResponseHandler(res, 201, "All Comic ", { comics });
     } catch (err: any) {
-      res.status(400).json({ message: err.message });
+      ErrorHandler(res,err.message,400)
     }
   },
 
   async update(req: Request, res: Response) {
     try {
       const comic = await comicService.updateComic(req.params.id, req.body);
-      res.json(comic);
+      return ResponseHandler(res, 200, "Comic Update Successfull", { comic });
     } catch (err: any) {
-      res.status(400).json({ message: err.message });
+      ErrorHandler(res,err.message,400)
     }
   },
 
@@ -54,18 +52,18 @@ export const comicController = {
         req.params.id,
         req.file.path
       );
-      res.json(comic);
+      return ResponseHandler(res, 200, "Comic Update Successfull", { comic });
     } catch (err: any) {
-      res.status(400).json({ message: err.message });
+      ErrorHandler(res,err.message,400)
     }
   },
 
   async delete(req: Request, res: Response) {
     try {
       await comicService.deleteComic(req.params.id);
-      res.json({ message: "Comic deleted" });
+      return ResponseHandler(res, 200, "Comic Deleted Successfull");
     } catch (err: any) {
-      res.status(400).json({ message: err.message });
+      ErrorHandler(res,err.message,400)
     }
   },
 };
