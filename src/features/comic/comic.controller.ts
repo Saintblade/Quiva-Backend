@@ -4,6 +4,7 @@ import { ErrorHandler, ResponseHandler } from "../../error/ResponseHandler";
 import { AuthRequest } from "../../middleware/auth";
 import mongoose from "mongoose";
 import { TComicCreate } from "./comic.type";
+import { PageContentType } from "../comic_page/comic_page.type";
 
 export const comicController = {
   async create(req: AuthRequest, res: Response) {
@@ -35,34 +36,26 @@ export const comicController = {
         | { [fieldname: string]: Express.Multer.File[] }
         | undefined;
 
-      // const coverFile = files?.coverImage?.[0];
       const coverFile = files?.coverImage?.[0];
       const pageFiles = files?.pages || [];
 
-      
-      let chapters: any[] = [];
-      if (req.body.chapters) {
-        try {
-          chapters = JSON.parse(req.body.chapters);
-        } catch (err) {
-          return res.status(400).json({ message: "Invalid chapters JSON" });
-        }
+      if (!pageFiles.length) {
+        return res
+          .status(400)
+          .json({ message: "At least one page image is required" });
       }
 
-      // const pageFiles = files?.pages;
-      if (pageFiles && chapters.length) {
-        let fileIndex = 0;
-        for (const chapter of chapters) {
-          if (!chapter.pages) continue;
-          for (let i = 0; i < chapter.pages.length; i++) {
-            const page = chapter.pages[i];
-            if (page.contentType === "image" && pageFiles[fileIndex]) {
-              page.imageUrl = pageFiles[fileIndex].path;
-              fileIndex++;
-            }
-          }
-        }
-      }
+      const chapters = [
+        {
+          chapterNumber: 1,
+          title: "Chapter 1",
+          pages: pageFiles.map((file, index) => ({
+            pageNumber: index + 1,
+            contentType: PageContentType.IMAGE,
+            imageUrl: file.path,
+          })),
+        },
+      ];
 
       const comicData: TComicCreate = {
         creatorId,
@@ -79,16 +72,16 @@ export const comicController = {
         chapters,
       };
 
-      const comic = await comicService.createFullComic(comicData, coverFile);
+      const comic = await comicService.createFullComic(
+        comicData,
+        coverFile || pageFiles[0]
+      );
 
-      return ResponseHandler(res, 201, "Full comic created successfully", {
-        comic,
-      });
+      return ResponseHandler(res, 201, "Comic created successfully", { comic });
     } catch (err: any) {
       ErrorHandler(res, err.message, 400);
     }
   },
-
   async getComicsByUser(req: AuthRequest, res: Response) {
     try {
       const userId = req._id;

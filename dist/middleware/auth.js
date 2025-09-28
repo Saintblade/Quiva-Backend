@@ -4,27 +4,29 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.auth = void 0;
-const jwt_1 = __importDefault(require("../utils/jwt"));
-const auth = (req, res, next) => {
+const jwt_1 = __importDefault(require("../lib/jwt"));
+const auth = (req, _res, next) => {
     try {
         const authHeader = req.headers.authorization;
         if (!authHeader || !authHeader.startsWith("Bearer ")) {
-            res.status(401).json({ message: "Access denied, no token provided!" });
-            return;
+            // Throw instead of responding
+            const err = new Error("Access denied, no token provided!");
+            err.statusCode = 401;
+            throw err;
         }
         const token = authHeader.split(" ")[1];
         const decode = jwt_1.default.verifyToken(token);
         if (!decode || !decode.id || !decode.roles) {
-            res.status(403).json({ message: "Invalid token structure" });
-            return;
+            const err = new Error("Invalid token structure");
+            err.statusCode = 403;
+            throw err;
         }
         req._id = decode.id;
-        // req.email = decode.email;
         req.roles = decode.roles;
         next();
     }
     catch (error) {
-        res.status(403).json({ message: "Invalid token" });
+        next(error); // pass to global handler
     }
 };
 exports.auth = auth;

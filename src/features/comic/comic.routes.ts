@@ -105,7 +105,7 @@ const router = Router();
  * @swagger
  * /api/comics/full:
  *   post:
- *     summary: Create a full comic (with chapters and pages)
+ *     summary: Create a full comic (auto-creates Chapter 1 with uploaded pages)
  *     tags: [Comics]
  *     security:
  *       - bearerAuth: []
@@ -119,6 +119,7 @@ const router = Router();
  *               - title
  *               - description
  *               - genre
+ *               - pages
  *             properties:
  *               title:
  *                 type: string
@@ -147,9 +148,6 @@ const router = Router();
  *               price:
  *                 type: number
  *                 example: 5.99
- *               totalPages:
- *                 type: number
- *                 example: 10
  *               nftDetails:
  *                 type: object
  *                 properties:
@@ -175,34 +173,13 @@ const router = Router();
  *               coverImage:
  *                 type: string
  *                 format: binary
- *                 description: Cover image file
- *               chapters:
- *                 type: string
- *                 description: JSON stringified array of chapters. Each chapter contains `chapterNumber`, `title`, and `pages`. Each page can have `pageNumber` and `contentType` ("image" or "text").
- *                 example: >
- *                   [
- *                     {
- *                       "chapterNumber": 1,
- *                       "title": "Start",
- *                       "pages": [
- *                         { "pageNumber": 1, "contentType": "image" },
- *                         { "pageNumber": 2, "contentType": "text", "textContent": "Hello world" }
- *                       ]
- *                     },
- *                     {
- *                       "chapterNumber": 2,
- *                       "title": "Middle",
- *                       "pages": [
- *                         { "pageNumber": 1, "contentType": "image" }
- *                       ]
- *                     }
- *                   ]
+ *                 description: Optional cover image file (if not provided, the first page will be used as cover)
  *               pages:
  *                 type: array
  *                 items:
  *                   type: string
  *                   format: binary
- *                 description: Page image files in the same order as defined in `chapters.pages` (only for pages with contentType "image")
+ *                 description: Page image files (auto-assigned as Chapter 1 pages in order)
  *     responses:
  *       201:
  *         description: Comic created successfully

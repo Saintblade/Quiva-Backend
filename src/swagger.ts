@@ -62,6 +62,68 @@ const options: Options = {
             role: { type: "string" },
           },
         },
+        UserCreate: {
+          type: "object",
+          required: ["role"],
+          properties: {
+            email: {
+              type: "string",
+              format: "email",
+              example: "user@example.com",
+            },
+            walletAddress: {
+              type: "string",
+              example: "0x00F8965CB51DB64276230F43602589941B9c8C5F",
+            },
+            username: {
+              type: "string",
+              example: "comicfan123",
+            },
+            displayName: {
+              type: "string",
+              example: "Comic Fan",
+            },
+            bio: {
+              type: "string",
+              example: "I love reading and creating comics!",
+            },
+            avatar: {
+              type: "string",
+              format: "uri",
+              example: "https://example.com/avatar.png",
+            },
+            role: {
+              type: "array",
+              items: {
+                type: "string",
+                enum: ["reader", "creator", "admin", "superadmin"],
+              },
+              example: ["reader", "creator"],
+            },
+            creatorProfile: {
+              type: "object",
+              properties: {
+                penName: { type: "string", example: "CoolCreator" },
+                genres: {
+                  type: "array",
+                  items: { type: "string" },
+                  example: ["Action", "Adventure"],
+                },
+                verified: { type: "boolean", example: true },
+              },
+            },
+            emailVerified: {
+              type: "boolean",
+              description: "Optional override (default false)",
+              example: true,
+            },
+            onboardingCompleted: {
+              type: "boolean",
+              description: "Optional override (default false)",
+              example: false,
+            },
+          },
+        },
 
         // ===================== COMIC =====================
         NFTDetails: {

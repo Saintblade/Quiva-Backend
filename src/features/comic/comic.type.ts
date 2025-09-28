@@ -25,7 +25,7 @@ export interface IComic {
   coverImage?: string;
   genre: string[];
   tags?: string[];
-  chapters: mongoose.Types.ObjectId[] | IComicChapter[];
+  chapters: mongoose.Types.ObjectId[];
   totalPages: number;
   status: ComicStatus;
   publishType?: PublishType;

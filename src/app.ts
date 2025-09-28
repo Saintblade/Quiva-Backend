@@ -8,6 +8,7 @@ import connectDB from "./config/db";
 import morgan from "morgan";
 import loadRoutes from "./features";
 import { checkConfigs } from "./config/app.config";
+import { errorMiddleware } from "./middleware/errorMiddleware";
 
 const app: Application = express();
 checkConfigs();
@@ -31,13 +32,7 @@ app.get("/heath", (_req: Request, res: Response) => {
   res.json({ status: "OK", message: "Server is running" });
 });
 
-app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
-  console.error(err.stack);
-  res.status(500).json({
-    success: false,
-    message: "Something went wrong!",
-  });
-});
+app.use(errorMiddleware);
 
 const PORT = process.env.PORT || 5000;
 

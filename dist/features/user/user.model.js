@@ -63,6 +63,10 @@ const UserSchema = new mongoose_1.Schema({
     displayName: { type: String },
     bio: { type: String },
     avatar: { type: String },
+    banner: {
+        type: String,
+        default: "https://avatar.iran.liara.run/username?username=Default+User",
+    },
     role: {
         type: [String],
         enum: Object.values(user_type_1.Roles),
@@ -84,4 +88,10 @@ UserSchema.statics.isUsernameTaken = function (username, excludeUserId) {
         return !!user;
     });
 };
+UserSchema.pre("save", function (next) {
+    if (!this.banner && this.username) {
+        this.banner = `https://avatar.iran.liara.run/username?username=${encodeURIComponent(this.username)}`;
+    }
+    next();
+});
 exports.UserModel = mongoose_1.default.model("User", UserSchema);

@@ -17,6 +17,11 @@ class ChapterService {
             return comic_chapter_repository_1.chapterRepository.create(data);
         });
     }
+    getAllChapters() {
+        return __awaiter(this, arguments, void 0, function* (limit = 20, skip = 0) {
+            return comic_chapter_repository_1.chapterRepository.getAll(undefined, {}, undefined, limit, skip);
+        });
+    }
     getChapterById(id) {
         return __awaiter(this, void 0, void 0, function* () {
             return comic_chapter_repository_1.chapterRepository.findById(id, ["comicId"]);

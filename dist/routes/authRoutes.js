@@ -31,6 +31,8 @@ const authLimiter = (0, express_rate_limit_1.default)({
  *               email:
  *                 type: string
  *                 example: user@example.com
+ *
+ *
  *     responses:
  *       200:
  *         description: OTP sent successfully

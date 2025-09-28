@@ -33,7 +33,7 @@ async function seed() {
       },
     });
 
-    console.log("Seeded user:", user.walletAddress);
+    console.log("✅ Seeded user:", user.walletAddress);
 
     const coverImage = "https://avatar.iran.liara.run/public";
 
@@ -74,43 +74,41 @@ async function seed() {
         publishedAt: new Date(),
       });
 
-      for (let ch = 1; ch <= 2; ch++) {
-        const chapter = await ComicChapterModel.create({
-          comicId: comic._id,
-          chapterNumber: ch,
-          title: `${data.title} - Chapter ${ch}`,
-          pages: [],
+      // Auto-create **Chapter 1** only
+      const chapter = await ComicChapterModel.create({
+        comicId: comic._id,
+        chapterNumber: 1,
+        title: `${data.title} - Chapter 1`,
+        pages: [],
+      });
+
+      // Create 5 pages (mix of image/text)
+      const pages = [];
+      for (let pg = 1; pg <= 5; pg++) {
+        const page = await ComicPageModel.create({
+          chapterId: chapter._id,
+          pageNumber: pg,
+          contentType:
+            pg % 2 === 0 ? PageContentType.TEXT : PageContentType.IMAGE,
+          imageUrl: pg % 2 === 0 ? undefined : coverImage,
+          textContent:
+            pg % 2 === 0 ? `Text content for page ${pg}` : undefined,
         });
-
-        const pages = [];
-        for (let pg = 1; pg <= 3; pg++) {
-          const page = await ComicPageModel.create({
-            chapterId: chapter._id,
-            pageNumber: pg,
-            contentType:
-              pg % 2 === 0 ? PageContentType.TEXT : PageContentType.IMAGE,
-            imageUrl: pg % 2 === 0 ? undefined : coverImage,
-            textContent:
-              pg % 2 === 0 ? `Text content for page ${pg}` : undefined,
-            designTemplate: undefined,
-          });
-          pages.push(page._id);
-        }
-
-        chapter.pages = pages;
-        await chapter.save();
-
-        comic.chapters.push(chapter._id);
-        comic.totalPages += pages.length;
+        pages.push(page._id);
       }
 
+      chapter.pages = pages;
+      await chapter.save();
+
+      comic.chapters.push(chapter._id);
+      comic.totalPages = pages.length;
       await comic.save();
     }
 
-    console.log("Seeded 6 comics with chapters and pages successfully!");
+    console.log("🎉 Seeded 6 comics with 1 chapter and 5 pages each!");
     process.exit(0);
   } catch (err) {
-    console.error("Seeding failed:", err);
+    console.error("❌ Seeding failed:", err);
     process.exit(1);
   }
 }
