@@ -4,6 +4,7 @@ import { comicRepository } from "./comic.repository";
 import { IComic, TComicCreate } from "./comic.type";
 import { chapterRepository } from "../comic_chapter/comic_chapter.repository";
 import { pageRepository } from "../comic_page/comic_page.repository";
+import { PageContentType } from "../comic_page/comic_page.type";
 
 class ComicService {
   async createComic(data: TComicCreate, filePath?: string) {
@@ -65,7 +66,7 @@ class ComicService {
         for (const page of chapter.pages || []) {
           let pageImageUrl = page.imageUrl;
 
-          if (page.contentType === "image" && page.imageUrl) {
+          if (page.contentType === PageContentType.IMAGE && page.imageUrl) {
             const upload = await CloudinaryService.uploadSingleImage(
               page.imageUrl
             );
@@ -83,7 +84,6 @@ class ComicService {
             },
             session
           );
-
           pageIds.push(pageDoc._id);
           totalPages++;
         }
