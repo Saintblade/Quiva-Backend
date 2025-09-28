@@ -1,10 +1,11 @@
 import mongoose, { Document } from "mongoose";
+import { IComicPage } from "../comic_page/comic_page.type";
 
 export interface IComicChapter {
   comicId: mongoose.Types.ObjectId;
   chapterNumber: number;
   title: string;
-  pages: mongoose.Types.ObjectId[];
+  pages?: mongoose.Types.ObjectId[] | IComicPage[];
   createdAt: Date;
   updatedAt: Date;
 }

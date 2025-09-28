@@ -1,4 +1,6 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
+import { IComicChapter } from "../comic_chapter/comic_chapter.type";
+import { IComicPage } from "../comic_page/comic_page.type";
 
 export enum ComicStatus {
   DRAFT = "draft",
@@ -23,7 +25,7 @@ export interface IComic {
   coverImage?: string;
   genre: string[];
   tags?: string[];
-  chapters: mongoose.Types.ObjectId[];
+  chapters: mongoose.Types.ObjectId[] | IComicChapter[];
   totalPages: number;
   status: ComicStatus;
   publishType?: PublishType;
@@ -64,6 +66,11 @@ export type TComicCreate = Omit<
   | "publishedAt"
 > & {
   coverImage?: string;
+  chapters?: Array<
+    Omit<IComicChapter, "comicId" | "pages" | "createdAt" | "updatedAt"> & {
+      pages?: Array<Omit<IComicPage, "chapterId" | "createdAt" | "updatedAt">>;
+    }
+  >;
 };
 
 export type TComicUpdate = Partial<TComicCreate>;
