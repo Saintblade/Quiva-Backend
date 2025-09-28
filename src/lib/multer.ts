@@ -56,6 +56,13 @@ class MulterService {
     );
   }
 
+  public static uploadFields(fields: { name: string; maxCount?: number }[]) {
+    return multer({
+      storage: this.storage,
+      fileFilter: this.fileFilter,
+    }).fields(fields);
+  }
+
   public static uploadProductFiles() {
     return multer({
       storage: this.storage,

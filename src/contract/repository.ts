@@ -207,7 +207,6 @@ class Repository<T extends Document> implements IRepository<T> {
         : selectField
       : "";
   }
-  // repository.ts (base)
   async createWithSession(
     entity: Partial<T>,
     session: ClientSession

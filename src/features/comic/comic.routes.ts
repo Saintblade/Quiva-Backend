@@ -52,10 +52,57 @@ const router = Router();
  *               coverImage:
  *                 type: string
  *                 format: binary
+ *                 description: Cover image file
+ *               status:
+ *                 type: string
+ *                 enum: [draft, published]
+ *                 example: draft
+ *               publishType:
+ *                 type: string
+ *                 enum: [free, paid]
+ *                 example: free
+ *               price:
+ *                 type: number
+ *                 example: 5.99
+ *               nftDetails:
+ *                 type: object
+ *                 properties:
+ *                   mintStatus:
+ *                     type: string
+ *                     enum: [pending, minted]
+ *                     example: pending
+ *                   tokenId:
+ *                     type: string
+ *                     example: "12345"
+ *                   contractAddress:
+ *                     type: string
+ *                     example: "0xABCDEF123456"
+ *                   maxSupply:
+ *                     type: number
+ *                     example: 100
+ *                   currentSupply:
+ *                     type: number
+ *                     example: 0
+ *                   royaltyPercentage:
+ *                     type: number
+ *                     example: 10
  *     responses:
  *       201:
  *         description: Comic created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 comic:
+ *                   $ref: '#/components/schemas/Comic'
  *
+ */
+
+/**
+ * @swagger
  * /api/comics/full:
  *   post:
  *     summary: Create a full comic (with chapters and pages)
@@ -93,22 +140,81 @@ const router = Router();
  *                 type: string
  *                 enum: [draft, published]
  *                 example: draft
+ *               publishType:
+ *                 type: string
+ *                 enum: [free, paid]
+ *                 example: free
+ *               price:
+ *                 type: number
+ *                 example: 5.99
+ *               totalPages:
+ *                 type: number
+ *                 example: 10
+ *               nftDetails:
+ *                 type: object
+ *                 properties:
+ *                   mintStatus:
+ *                     type: string
+ *                     enum: [pending, minted]
+ *                     example: pending
+ *                   tokenId:
+ *                     type: string
+ *                     example: "12345"
+ *                   contractAddress:
+ *                     type: string
+ *                     example: "0xABCDEF123456"
+ *                   maxSupply:
+ *                     type: number
+ *                     example: 100
+ *                   currentSupply:
+ *                     type: number
+ *                     example: 0
+ *                   royaltyPercentage:
+ *                     type: number
+ *                     example: 10
  *               coverImage:
  *                 type: string
  *                 format: binary
+ *                 description: Cover image file
  *               chapters:
  *                 type: string
- *                 description: JSON stringified array of chapters (with title, chapterNumber, and pages info)
- *                 example: '[{"chapterNumber":1,"title":"Start","pages":[{"pageNumber":1,"contentType":"image"}]}]'
+ *                 description: JSON stringified array of chapters. Each chapter contains `chapterNumber`, `title`, and `pages`. Each page can have `pageNumber` and `contentType` ("image" or "text").
+ *                 example: >
+ *                   [
+ *                     {
+ *                       "chapterNumber": 1,
+ *                       "title": "Start",
+ *                       "pages": [
+ *                         { "pageNumber": 1, "contentType": "image" },
+ *                         { "pageNumber": 2, "contentType": "text", "textContent": "Hello world" }
+ *                       ]
+ *                     },
+ *                     {
+ *                       "chapterNumber": 2,
+ *                       "title": "Middle",
+ *                       "pages": [
+ *                         { "pageNumber": 1, "contentType": "image" }
+ *                       ]
+ *                     }
+ *                   ]
  *               pages:
  *                 type: array
  *                 items:
  *                   type: string
  *                   format: binary
- *                 description: Page image files (in order as defined in chapters.pages)
+ *                 description: Page image files in the same order as defined in `chapters.pages` (only for pages with contentType "image")
  *     responses:
  *       201:
  *         description: Comic created successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                 comic:
+ *                   $ref: '#/components/schemas/Comic'
  *
  * /api/comics/all:
  *   get:
@@ -233,8 +339,6 @@ const router = Router();
  *         description: Comic deleted successfully
  */
 
-router.get("/home", (req, res) => res.send("Comic Home"));
-
 router.post(
   "/",
   auth,
@@ -247,16 +351,21 @@ router.post(
   "/full",
   auth,
   verifyRole(Roles.CREATOR),
-  MulterService.uploadSingle("coverImage"),
-  MulterService.uploadMultiple("pages", 20),
+  MulterService.uploadFields([
+    { name: "coverImage", maxCount: 1 },
+    { name: "pages", maxCount: 50 },
+  ]),
   comicController.createFullComic
 );
+
 router.get("/user_comic", auth, comicController.getComicsByUser);
+
 router.get("/all", comicController.getAll);
 
 router.get("/:id", comicController.getOne);
 
 router.put("/:id", auth, verifyRole(Roles.CREATOR), comicController.update);
+
 router.put(
   "/:id/cover",
   auth,
@@ -264,6 +373,7 @@ router.put(
   MulterService.uploadSingle("coverImage"),
   comicController.updateCover
 );
+
 router.delete("/:id", auth, verifyRole(Roles.CREATOR), comicController.delete);
 
 export default router;

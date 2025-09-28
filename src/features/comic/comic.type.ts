@@ -55,20 +55,6 @@ export type TComicID = IComicDocument["_id"];
 
 export type TComicRead = Omit<IComic, "createdAt" | "updatedAt">;
 
-// export type TComicCreate = Omit<
-//   IComic,
-//   | "views"
-//   | "likes"
-//   | "chapters"
-//   | "totalPages"
-//   | "createdAt"
-//   | "updatedAt"
-//   | "publishedAt"
-// > & {
-//   coverImage?: string;
-//   chapters?: mongoose.Types.ObjectId[] | IComicChapter[];
-// };
-
 export type TComicCreate = Omit<
   IComic,
   | "views"

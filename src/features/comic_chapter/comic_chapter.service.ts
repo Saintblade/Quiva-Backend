@@ -5,6 +5,9 @@ class ChapterService {
   async createChapter(data: Partial<IComicChapter>) {
     return chapterRepository.create(data);
   }
+  async getAllChapters(limit = 20, skip = 0) {
+    return chapterRepository.getAll(undefined, {}, undefined, limit, skip);
+  }
 
   async getChapterById(id: string) {
     return chapterRepository.findById(id, ["comicId"]);

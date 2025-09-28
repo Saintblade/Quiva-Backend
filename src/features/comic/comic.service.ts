@@ -7,79 +7,48 @@ import { pageRepository } from "../comic_page/comic_page.repository";
 
 class ComicService {
   async createComic(data: TComicCreate, filePath?: string) {
-    let coverUrl: string | undefined = data.coverImage;
-    const {
-      creatorId,
-      description,
-      genre,
-      status,
-      title,
-      price,
-      tags,
-      publishType,
-      nftDetails,
-    } = data;
+    let coverUrl = data.coverImage;
+
     if (filePath) {
       const upload = await CloudinaryService.uploadSingleImage(filePath);
       coverUrl = upload.secure_url;
     }
 
-    const payload = {
-      creatorId,
-      description,
-      genre,
-      status,
-      title,
-      price,
-      tags,
-      publishType,
-      nftDetails,
-      coverImage: coverUrl,
-    };
+    const { chapters, ...rest } = data;
+
+    const payload = { ...rest, coverImage: coverUrl };
 
     return comicRepository.create(payload);
   }
-  async getComicsByUser(userId: string, limit = 20, skip = 0) {
-    console.log({ userId });
-    return comicRepository.getAll(
-      undefined,
-      { creatorId: userId },
-      [
-        {
-          path: "creatorId",
-          select: "username avatar",
-        },
-      ],
-      limit,
-      skip
-    );
-  }
-
-  async createFullComic(data: TComicCreate, filePath?: string) {
+  async createFullComic(data: TComicCreate, file?: Express.Multer.File) {
     const session = await comicRepository.startTransaction();
-    const { creatorId, description, genre, status, title } = data;
-    try {
-      let coverUrl: string | undefined = data.coverImage;
 
-      if (filePath) {
-        const upload = await CloudinaryService.uploadSingleImage(filePath);
+    try {
+      let coverUrl = data.coverImage;
+
+      if (file?.path) {
+        const upload = await CloudinaryService.uploadSingleImage(file.path);
         coverUrl = upload.secure_url;
       }
 
       const comicDoc = await comicRepository.createWithSession(
         {
-          creatorId,
-          description,
-          genre,
-          status,
-          title,
+          creatorId: data.creatorId,
+          title: data.title,
+          description: data.description,
+          genre: data.genre,
+          tags: data.tags,
+          status: data.status,
+          publishType: data.publishType,
+          price: data.price,
+          nftDetails: data.nftDetails,
           coverImage: coverUrl,
         },
         session
       );
 
-      const chapterIds: mongoose.Types.ObjectId[] = [];
       let totalPages = 0;
+      const chapterIds: mongoose.Types.ObjectId[] = [];
 
       for (const chapter of data.chapters || []) {
         const chapterDoc = await chapterRepository.createWithSession(
@@ -96,7 +65,6 @@ class ComicService {
         for (const page of chapter.pages || []) {
           let pageImageUrl = page.imageUrl;
 
-          // Only upload if contentType is image and an image path was provided
           if (page.contentType === "image" && page.imageUrl) {
             const upload = await CloudinaryService.uploadSingleImage(
               page.imageUrl
@@ -122,7 +90,6 @@ class ComicService {
 
         chapterDoc.pages = pageIds as any;
         await chapterRepository.saveWithSession(chapterDoc, session);
-
         chapterIds.push(chapterDoc._id);
       }
 
@@ -141,12 +108,19 @@ class ComicService {
     }
   }
 
+  async getComicsByUser(userId: string, limit = 20, skip = 0) {
+    return comicRepository.getAll(
+      undefined,
+      { creatorId: userId },
+      [{ path: "creatorId", select: "username avatar" }],
+      limit,
+      skip
+    );
+  }
+
   async getComicById(id: string) {
     return comicRepository.findById(id, [
-      {
-        path: "creatorId",
-        select: "username avatar",
-      },
+      { path: "creatorId", select: "username avatar" },
       {
         path: "chapters",
         select: "title totalPages chapterNumber createdAt",

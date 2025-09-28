@@ -22,6 +22,7 @@ const options: Options = {
         },
       },
       schemas: {
+        // ===================== USER =====================
         UserRegister: {
           type: "object",
           required: ["username", "email", "password"],
@@ -59,6 +60,7 @@ const options: Options = {
           required: ["title", "description", "genre"],
           properties: {
             title: { type: "string" },
+            publishType: { type: "string", enum: ["free", "nft"] },
             description: { type: "string" },
             genre: {
               type: "array",
@@ -87,22 +89,25 @@ const options: Options = {
               type: "array",
               items: { type: "string" },
             },
-            status: {
-              type: "string",
-              enum: ["draft", "published"],
-            },
+            status: { type: "string", enum: ["draft", "published"] },
           },
         },
 
         // ===================== CHAPTER =====================
         ComicChapterCreate: {
           type: "object",
-          required: ["chapterNumber", "title"],
+          required: ["chapterNumber", "title", "comicId"],
           properties: {
+            comicId: {
+              type: "string",
+              description: "ID of the comic this chapter belongs to",
+            },
             chapterNumber: { type: "integer" },
             title: { type: "string" },
             pages: {
               type: "array",
+              description:
+                "Optional array of pages. Images are uploaded via multipart/form-data.",
               items: { $ref: "#/components/schemas/ComicPageCreate" },
             },
           },
@@ -112,24 +117,31 @@ const options: Options = {
           properties: {
             chapterNumber: { type: "integer" },
             title: { type: "string" },
-            status: {
-              type: "string",
-              enum: ["draft", "published"],
-            },
+            status: { type: "string", enum: ["draft", "published"] },
           },
         },
 
         // ===================== PAGE =====================
         ComicPageCreate: {
           type: "object",
-          required: ["pageNumber", "contentType"],
+          required: ["comicId", "chapterId", "pageNumber", "contentType"],
           properties: {
-            pageNumber: { type: "integer" },
-            contentType: {
+            comicId: {
               type: "string",
-              enum: ["image", "text"],
+              description: "The ID of the comic this page belongs to",
             },
-            imageUrl: { type: "string" },
+            chapterId: {
+              type: "string",
+              description: "The ID of the chapter this page belongs to",
+            },
+            pageNumber: { type: "integer" },
+            contentType: { type: "string", enum: ["image", "text"] },
+            imageFile: {
+              type: "string",
+              format: "binary",
+              description:
+                "Image file to upload (if contentType is 'image'). Will be uploaded to Cloudinary.",
+            },
             textContent: { type: "string" },
             designTemplate: { type: "string" },
           },
@@ -138,10 +150,7 @@ const options: Options = {
           type: "object",
           properties: {
             pageNumber: { type: "integer" },
-            contentType: {
-              type: "string",
-              enum: ["image", "text"],
-            },
+            contentType: { type: "string", enum: ["image", "text"] },
             imageUrl: { type: "string" },
             textContent: { type: "string" },
             designTemplate: { type: "string" },
@@ -170,11 +179,165 @@ export default swaggerSpec;
 //     servers: [
 //       {
 //         url: process.env.SWAGGER_BASE_URL || "http://localhost:5000",
-//       }
-
+//       },
 //     ],
+//     components: {
+//       securitySchemes: {
+//         bearerAuth: {
+//           type: "http",
+//           scheme: "bearer",
+//           bearerFormat: "JWT",
+//         },
+//       },
+//       schemas: {
+//         UserRegister: {
+//           type: "object",
+//           required: ["username", "email", "password"],
+//           properties: {
+//             username: { type: "string" },
+//             email: { type: "string", format: "email" },
+//             password: { type: "string", format: "password" },
+//             role: {
+//               type: "string",
+//               enum: ["reader", "creator", "admin"],
+//             },
+//           },
+//         },
+//         UserLogin: {
+//           type: "object",
+//           required: ["email", "password"],
+//           properties: {
+//             email: { type: "string", format: "email" },
+//             password: { type: "string", format: "password" },
+//           },
+//         },
+//         UserResponse: {
+//           type: "object",
+//           properties: {
+//             id: { type: "string" },
+//             username: { type: "string" },
+//             email: { type: "string" },
+//             role: { type: "string" },
+//           },
+//         },
+
+//         // ===================== COMIC =====================
+//         ComicCreate: {
+//           type: "object",
+//           required: ["title", "description", "genre"],
+//           properties: {
+//             title: { type: "string" },
+//             publishType: { type: "string", enum: ["free", "nft"] },
+//             description: { type: "string" },
+//             genre: {
+//               type: "array",
+//               items: { type: "string" },
+//             },
+//             tags: {
+//               type: "array",
+//               items: { type: "string" },
+//             },
+//             chapters: {
+//               type: "array",
+//               items: { $ref: "#/components/schemas/ComicChapterCreate" },
+//             },
+//           },
+//         },
+//         ComicUpdate: {
+//           type: "object",
+//           properties: {
+//             title: { type: "string" },
+//             description: { type: "string" },
+//             genre: {
+//               type: "array",
+//               items: { type: "string" },
+//             },
+//             tags: {
+//               type: "array",
+//               items: { type: "string" },
+//             },
+//             status: {
+//               type: "string",
+//               enum: ["draft", "published"],
+//             },
+//           },
+//         },
+
+//         // ===================== CHAPTER =====================
+//         ComicChapterCreate: {
+//           type: "object",
+//           required: ["chapterNumber", "title", "comicId"],
+//           properties: {
+//             comicId: {
+//               type: "string",
+//               description: "ID of the comic this chapter belongs to",
+//             },
+//             chapterNumber: { type: "integer" },
+//             title: { type: "string" },
+//             pages: {
+//               type: "array",
+//               description:
+//                 "Optional array of pages. Can be empty or omitted when creating chapter. Images are uploaded via multipart/form-data.",
+//               items: {
+//                 $ref: "#/components/schemas/ComicPageCreate",
+//               },
+//             },
+//           },
+//         },
+//         ComicChapterUpdate: {
+//           type: "object",
+//           properties: {
+//             chapterNumber: { type: "integer" },
+//             title: { type: "string" },
+//             status: {
+//               type: "string",
+//               enum: ["draft", "published"],
+//             },
+//           },
+//         },
+
+//         // ===================== PAGE =====================
+//         ComicPageCreate: {
+//           type: "object",
+//           required: ["comicId", "chapterId", "pageNumber", "contentType"],
+//           properties: {
+//             comicId: {
+//               type: "string",
+//               description: "The ID of the comic this page belongs to",
+//             },
+//             chapterId: {
+//               type: "string",
+//               description: "The ID of the chapter this page belongs to",
+//             },
+//             pageNumber: { type: "integer" },
+//             contentType: { type: "string", enum: ["image", "text"] },
+//             imageFile: {
+//               type: "string",
+//               format: "binary",
+//               description:
+//                 "Image file to upload (if contentType is 'image'). Will be uploaded to Cloudinary.",
+//             },
+//             textContent: { type: "string" },
+//             designTemplate: { type: "string" },
+//           },
+//         },
+//         ComicPageUpdate: {
+//           type: "object",
+//           properties: {
+//             pageNumber: { type: "integer" },
+//             contentType: {
+//               type: "string",
+//               enum: ["image", "text"],
+//             },
+//             imageUrl: { type: "string" },
+//             textContent: { type: "string" },
+//             designTemplate: { type: "string" },
+//           },
+//         },
+//       },
+//     },
 //   },
-//   apis: ["src/routes/*.ts"],
+//   apis: ["src/features/**/*.ts"],
 // };
 
 // const swaggerSpec = swaggerJsdoc(options);
