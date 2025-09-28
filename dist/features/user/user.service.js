@@ -13,10 +13,9 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.userService = void 0;
-const ethers_1 = require("ethers");
 const otp_service_1 = require("../otp/otp.service");
 const user_repository_1 = __importDefault(require("./user.repository"));
-const jwt_service_1 = __importDefault(require("../../services/auth/jwt.service"));
+const user_type_1 = require("./user.type");
 class UserService {
     createUser(data) {
         return __awaiter(this, void 0, void 0, function* () {
@@ -50,7 +49,7 @@ class UserService {
             return { message, user };
         });
     }
-    verifyWalletSignature(walletAddress, message, signature) {
+    verifyWallet(walletAddress) {
         return __awaiter(this, void 0, void 0, function* () {
             const normalizedAddress = walletAddress.toLowerCase();
             const user = yield user_repository_1.default.findByEntity({
@@ -58,25 +57,15 @@ class UserService {
             });
             if (!user)
                 throw new Error("User not found. Request message first.");
-            const recoveredAddress = ethers_1.ethers.verifyMessage(message, signature);
-            if (recoveredAddress.toLowerCase() !== normalizedAddress) {
-                throw new Error("Invalid signature");
-            }
+            // const recoveredAddress = ethers.verifyMessage(message, signature);
+            // if (recoveredAddress.toLowerCase() !== normalizedAddress) {
+            //   throw new Error("Invalid signature");
+            // }
             user.nonce = undefined;
+            user.onboardingCompleted = true;
             user.lastLogin = new Date();
             yield user.save();
-            const token = jwt_service_1.default.generateToken(user._id.toString());
-            return {
-                token,
-                user: {
-                    id: user._id.toString(),
-                    walletAddress: user.walletAddress,
-                    role: user.role,
-                    username: user.username,
-                    email: user.email,
-                },
-                isNewUser: !user.username,
-            };
+            return user;
         });
     }
     getUserById(id) {
@@ -89,9 +78,91 @@ class UserService {
             return user_repository_1.default.getAll(undefined, {}, undefined, limit, skip);
         });
     }
+    becomeCreator(input) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const { userId, penName, genres } = input;
+            const user = yield user_repository_1.default.findById(userId);
+            if (!user) {
+                throw new Error("User not found");
+            }
+            if (!user.role.includes(user_type_1.Roles.CREATOR)) {
+                user.role.push(user_type_1.Roles.CREATOR);
+            }
+            user.creatorProfile = Object.assign(Object.assign({}, user.creatorProfile), { penName: penName || user.creatorProfile.penName, genres: genres || user.creatorProfile.genres, verified: user.creatorProfile.verified || false });
+            user.save();
+            return user;
+        });
+    }
+    updateProfile(id, data) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const { displayName, bio, avatar, banner } = data;
+            const user = yield user_repository_1.default.findById(id);
+            if (!user)
+                throw new Error("User not found");
+            if (displayName !== undefined)
+                user.displayName = displayName;
+            if (bio !== undefined)
+                user.bio = bio;
+            if (avatar !== undefined)
+                user.avatar = avatar;
+            if (banner !== undefined)
+                user.banner = banner;
+            yield user.save();
+            return user;
+        });
+    }
+    updateEmail(id, email) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const existing = yield user_repository_1.default.findByEntity({ email });
+            if (existing && existing._id.toString() !== id) {
+                throw new Error("Email already taken");
+            }
+            const user = yield user_repository_1.default.updateById(id, {
+                email,
+                emailVerified: false,
+            });
+            if (!user)
+                throw new Error("User not found");
+            return user;
+        });
+    }
+    updateUsername(id, username) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const isTaken = yield user_repository_1.default.isUsernameTaken(username, id);
+            if (isTaken)
+                throw new Error("Username already taken");
+            const user = yield user_repository_1.default.updateById(id, { username });
+            if (!user)
+                throw new Error("User not found");
+            return user;
+        });
+    }
+    addRole(userId, role) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const user = yield user_repository_1.default.findById(userId);
+            if (!user)
+                throw new Error("User not found");
+            if (!user.role.includes(role)) {
+                user.role.push(role);
+                yield user.save();
+            }
+            return user;
+        });
+    }
+    removeRole(userId, role) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const user = yield user_repository_1.default.findById(userId);
+            if (!user)
+                throw new Error("User not found");
+            if (user.role.includes(role)) {
+                user.role = user.role.filter((r) => r !== role);
+                yield user.save();
+            }
+            return user;
+        });
+    }
     updateUser(id, data) {
         return __awaiter(this, void 0, void 0, function* () {
-            // Ensure email uniqueness if updating email
             if (data.email) {
                 const existing = yield user_repository_1.default.findByEntity({ email: data.email });
                 if (existing && existing._id.toString() !== id) {

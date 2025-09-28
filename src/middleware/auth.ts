@@ -1,10 +1,9 @@
-import express, {
+import {
   Request,
   Response,
   NextFunction,
   RequestHandler,
 } from "express";
-
 import { JsonWebTokenError, TokenExpiredError } from "jsonwebtoken";
 import JwtService from "../lib/jwt";
 
@@ -15,23 +14,25 @@ export interface AuthRequest extends Request {
 
 export const auth: RequestHandler = (
   req: AuthRequest,
-  res: Response,
+  _res: Response,
   next: NextFunction
 ): void => {
   try {
     const authHeader = req.headers.authorization;
-    console.log({ authHeader });
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      res.status(401).json({ message: "Access denied, no token provided!" });
-      return;
+      // Throw instead of responding
+      const err = new Error("Access denied, no token provided!");
+      (err as any).statusCode = 401;
+      throw err;
     }
 
     const token = authHeader.split(" ")[1];
     const decode = JwtService.verifyToken(token);
 
     if (!decode || !decode.id || !decode.roles) {
-      res.status(403).json({ message: "Invalid token structure" });
-      return;
+      const err = new Error("Invalid token structure");
+      (err as any).statusCode = 403;
+      throw err;
     }
 
     req._id = decode.id;
@@ -39,13 +40,6 @@ export const auth: RequestHandler = (
 
     next();
   } catch (error) {
-    if (error instanceof TokenExpiredError) {
-      res.status(401).json({ message: "Token expired" });
-    } else if (error instanceof JsonWebTokenError) {
-      res.status(401).json({ message: "Invalid token" });
-    } else {
-      console.error("Unexpected token error:", error);
-      res.status(500).json({ message: "Internal server error" });
-    }
+    next(error); // pass to global handler
   }
 };

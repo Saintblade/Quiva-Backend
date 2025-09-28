@@ -20,6 +20,12 @@ class MulterService {
     static uploadMultiple(fieldName, maxCount) {
         return (0, multer_1.default)({ storage: this.storage, fileFilter: this.fileFilter }).array(fieldName, maxCount);
     }
+    static uploadFields(fields) {
+        return (0, multer_1.default)({
+            storage: this.storage,
+            fileFilter: this.fileFilter,
+        }).fields(fields);
+    }
     static uploadProductFiles() {
         return (0, multer_1.default)({
             storage: this.storage,

@@ -5,7 +5,7 @@ export interface IComicChapter {
   comicId: mongoose.Types.ObjectId;
   chapterNumber: number;
   title: string;
-  pages?: mongoose.Types.ObjectId[] | IComicPage[];
+  pages?: mongoose.Types.ObjectId[];
   createdAt: Date;
   updatedAt: Date;
 }
