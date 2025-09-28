@@ -30,10 +30,19 @@ const options: Options = {
             username: { type: "string" },
             email: { type: "string", format: "email" },
             password: { type: "string", format: "password" },
-            role: {
+            // role: { type: "string", enum: ["reader", "creator", "admin"] },
+          },
+        },
+        UserUpdate: {
+          type: "object",
+          properties: {
+            username: { type: "string", example: "follyb" },
+            email: {
               type: "string",
-              enum: ["reader", "creator", "admin"],
+              format: "email",
+              example: "follyb2810@gmail.com",
             },
+            role: { type: "string", enum: ["reader", "creator", "admin"] },
           },
         },
         UserLogin: {
@@ -55,6 +64,107 @@ const options: Options = {
         },
 
         // ===================== COMIC =====================
+        NFTDetails: {
+          type: "object",
+          properties: {
+            mintStatus: {
+              type: "string",
+              enum: ["pending", "minted"],
+              example: "pending",
+            },
+            tokenId: { type: "string", example: "12345" },
+            contractAddress: { type: "string", example: "0xABCDEF123456" },
+            maxSupply: { type: "number", example: 100 },
+            currentSupply: { type: "number", example: 0 },
+            royaltyPercentage: { type: "number", example: 10 },
+          },
+        },
+        ComicPage: {
+          type: "object",
+          properties: {
+            _id: { type: "string" },
+            pageNumber: { type: "number" },
+            contentType: { type: "string", enum: ["image", "text"] },
+            imageUrl: { type: "string" },
+            textContent: { type: "string" },
+            designTemplate: { type: "string" },
+          },
+        },
+        ComicChapter: {
+          type: "object",
+          properties: {
+            _id: { type: "string" },
+            chapterNumber: { type: "number" },
+            title: { type: "string" },
+            pages: {
+              type: "array",
+              items: { $ref: "#/components/schemas/ComicPage" },
+            },
+          },
+        },
+        ComicCreator: {
+          type: "object",
+          properties: {
+            _id: { type: "string" },
+            username: { type: "string" },
+            avatar: { type: "string" },
+          },
+        },
+        Comic: {
+          type: "object",
+          properties: {
+            _id: { type: "string" },
+            creatorId: { $ref: "#/components/schemas/ComicCreator" },
+            title: { type: "string" },
+            description: { type: "string" },
+            coverImage: { type: "string" },
+            genre: { type: "array", items: { type: "string" } },
+            tags: { type: "array", items: { type: "string" } },
+            chapters: {
+              type: "array",
+              items: { $ref: "#/components/schemas/ComicChapter" },
+            },
+            totalPages: { type: "number" },
+            status: { type: "string", enum: ["draft", "published"] },
+            publishType: { type: "string", enum: ["free", "paid"] },
+            price: { type: "number" },
+            nftDetails: { $ref: "#/components/schemas/NFTDetails" },
+            views: { type: "number" },
+            likes: { type: "number" },
+            publishedAt: { type: "string", format: "date-time" },
+            createdAt: { type: "string", format: "date-time" },
+            updatedAt: { type: "string", format: "date-time" },
+          },
+        },
+
+        // Comic: {
+        //   type: "object",
+        //   properties: {
+        //     _id: { type: "string" },
+        //     creatorId: { $ref: "#/components/schemas/ComicCreator" },
+        //     title: { type: "string" },
+        //     description: { type: "string" },
+        //     coverImage: { type: "string" },
+        //     genre: { type: "array", items: { type: "string" } },
+        //     tags: { type: "array", items: { type: "string" } },
+        //     chapters: {
+        //       type: "array",
+        //       items: { $ref: "#/components/schemas/ComicChapter" },
+        //     },
+        //     totalPages: { type: "number" },
+        //     status: { type: "string", enum: ["draft", "published"] },
+        //     publishType: { type: "string", enum: ["free", "paid"] },
+        //     price: { type: "number" },
+        //     nftDetails: { $ref: "#/components/schemas/NFTDetails" },
+        //     views: { type: "number" },
+        //     likes: { type: "number" },
+        //     publishedAt: { type: "string", format: "date-time" },
+        //     createdAt: { type: "string", format: "date-time" },
+        //     updatedAt: { type: "string", format: "date-time" },
+        //   },
+        // },
+
+        // Existing ComicCreate / ComicUpdate
         ComicCreate: {
           type: "object",
           required: ["title", "description", "genre"],
@@ -62,14 +172,8 @@ const options: Options = {
             title: { type: "string" },
             publishType: { type: "string", enum: ["free", "nft"] },
             description: { type: "string" },
-            genre: {
-              type: "array",
-              items: { type: "string" },
-            },
-            tags: {
-              type: "array",
-              items: { type: "string" },
-            },
+            genre: { type: "array", items: { type: "string" } },
+            tags: { type: "array", items: { type: "string" } },
             chapters: {
               type: "array",
               items: { $ref: "#/components/schemas/ComicChapterCreate" },
@@ -81,77 +185,34 @@ const options: Options = {
           properties: {
             title: { type: "string" },
             description: { type: "string" },
-            genre: {
-              type: "array",
-              items: { type: "string" },
-            },
-            tags: {
-              type: "array",
-              items: { type: "string" },
-            },
+            genre: { type: "array", items: { type: "string" } },
+            tags: { type: "array", items: { type: "string" } },
             status: { type: "string", enum: ["draft", "published"] },
           },
         },
 
-        // ===================== CHAPTER =====================
         ComicChapterCreate: {
           type: "object",
           required: ["chapterNumber", "title", "comicId"],
           properties: {
-            comicId: {
-              type: "string",
-              description: "ID of the comic this chapter belongs to",
-            },
+            comicId: { type: "string" },
             chapterNumber: { type: "integer" },
             title: { type: "string" },
             pages: {
               type: "array",
-              description:
-                "Optional array of pages. Images are uploaded via multipart/form-data.",
               items: { $ref: "#/components/schemas/ComicPageCreate" },
             },
           },
         },
-        ComicChapterUpdate: {
-          type: "object",
-          properties: {
-            chapterNumber: { type: "integer" },
-            title: { type: "string" },
-            status: { type: "string", enum: ["draft", "published"] },
-          },
-        },
-
-        // ===================== PAGE =====================
         ComicPageCreate: {
           type: "object",
           required: ["comicId", "chapterId", "pageNumber", "contentType"],
           properties: {
-            comicId: {
-              type: "string",
-              description: "The ID of the comic this page belongs to",
-            },
-            chapterId: {
-              type: "string",
-              description: "The ID of the chapter this page belongs to",
-            },
+            comicId: { type: "string" },
+            chapterId: { type: "string" },
             pageNumber: { type: "integer" },
             contentType: { type: "string", enum: ["image", "text"] },
-            imageFile: {
-              type: "string",
-              format: "binary",
-              description:
-                "Image file to upload (if contentType is 'image'). Will be uploaded to Cloudinary.",
-            },
-            textContent: { type: "string" },
-            designTemplate: { type: "string" },
-          },
-        },
-        ComicPageUpdate: {
-          type: "object",
-          properties: {
-            pageNumber: { type: "integer" },
-            contentType: { type: "string", enum: ["image", "text"] },
-            imageUrl: { type: "string" },
+            imageFile: { type: "string", format: "binary" },
             textContent: { type: "string" },
             designTemplate: { type: "string" },
           },
@@ -165,181 +226,3 @@ const options: Options = {
 const swaggerSpec = swaggerJsdoc(options);
 
 export default swaggerSpec;
-
-// import swaggerJsdoc, { Options } from "swagger-jsdoc";
-
-// const options: Options = {
-//   definition: {
-//     openapi: "3.0.0",
-//     info: {
-//       title: "Quiva API documentation",
-//       version: "1.0.0",
-//       description: "API documentation for Quiva marketplace backend",
-//     },
-//     servers: [
-//       {
-//         url: process.env.SWAGGER_BASE_URL || "http://localhost:5000",
-//       },
-//     ],
-//     components: {
-//       securitySchemes: {
-//         bearerAuth: {
-//           type: "http",
-//           scheme: "bearer",
-//           bearerFormat: "JWT",
-//         },
-//       },
-//       schemas: {
-//         UserRegister: {
-//           type: "object",
-//           required: ["username", "email", "password"],
-//           properties: {
-//             username: { type: "string" },
-//             email: { type: "string", format: "email" },
-//             password: { type: "string", format: "password" },
-//             role: {
-//               type: "string",
-//               enum: ["reader", "creator", "admin"],
-//             },
-//           },
-//         },
-//         UserLogin: {
-//           type: "object",
-//           required: ["email", "password"],
-//           properties: {
-//             email: { type: "string", format: "email" },
-//             password: { type: "string", format: "password" },
-//           },
-//         },
-//         UserResponse: {
-//           type: "object",
-//           properties: {
-//             id: { type: "string" },
-//             username: { type: "string" },
-//             email: { type: "string" },
-//             role: { type: "string" },
-//           },
-//         },
-
-//         // ===================== COMIC =====================
-//         ComicCreate: {
-//           type: "object",
-//           required: ["title", "description", "genre"],
-//           properties: {
-//             title: { type: "string" },
-//             publishType: { type: "string", enum: ["free", "nft"] },
-//             description: { type: "string" },
-//             genre: {
-//               type: "array",
-//               items: { type: "string" },
-//             },
-//             tags: {
-//               type: "array",
-//               items: { type: "string" },
-//             },
-//             chapters: {
-//               type: "array",
-//               items: { $ref: "#/components/schemas/ComicChapterCreate" },
-//             },
-//           },
-//         },
-//         ComicUpdate: {
-//           type: "object",
-//           properties: {
-//             title: { type: "string" },
-//             description: { type: "string" },
-//             genre: {
-//               type: "array",
-//               items: { type: "string" },
-//             },
-//             tags: {
-//               type: "array",
-//               items: { type: "string" },
-//             },
-//             status: {
-//               type: "string",
-//               enum: ["draft", "published"],
-//             },
-//           },
-//         },
-
-//         // ===================== CHAPTER =====================
-//         ComicChapterCreate: {
-//           type: "object",
-//           required: ["chapterNumber", "title", "comicId"],
-//           properties: {
-//             comicId: {
-//               type: "string",
-//               description: "ID of the comic this chapter belongs to",
-//             },
-//             chapterNumber: { type: "integer" },
-//             title: { type: "string" },
-//             pages: {
-//               type: "array",
-//               description:
-//                 "Optional array of pages. Can be empty or omitted when creating chapter. Images are uploaded via multipart/form-data.",
-//               items: {
-//                 $ref: "#/components/schemas/ComicPageCreate",
-//               },
-//             },
-//           },
-//         },
-//         ComicChapterUpdate: {
-//           type: "object",
-//           properties: {
-//             chapterNumber: { type: "integer" },
-//             title: { type: "string" },
-//             status: {
-//               type: "string",
-//               enum: ["draft", "published"],
-//             },
-//           },
-//         },
-
-//         // ===================== PAGE =====================
-//         ComicPageCreate: {
-//           type: "object",
-//           required: ["comicId", "chapterId", "pageNumber", "contentType"],
-//           properties: {
-//             comicId: {
-//               type: "string",
-//               description: "The ID of the comic this page belongs to",
-//             },
-//             chapterId: {
-//               type: "string",
-//               description: "The ID of the chapter this page belongs to",
-//             },
-//             pageNumber: { type: "integer" },
-//             contentType: { type: "string", enum: ["image", "text"] },
-//             imageFile: {
-//               type: "string",
-//               format: "binary",
-//               description:
-//                 "Image file to upload (if contentType is 'image'). Will be uploaded to Cloudinary.",
-//             },
-//             textContent: { type: "string" },
-//             designTemplate: { type: "string" },
-//           },
-//         },
-//         ComicPageUpdate: {
-//           type: "object",
-//           properties: {
-//             pageNumber: { type: "integer" },
-//             contentType: {
-//               type: "string",
-//               enum: ["image", "text"],
-//             },
-//             imageUrl: { type: "string" },
-//             textContent: { type: "string" },
-//             designTemplate: { type: "string" },
-//           },
-//         },
-//       },
-//     },
-//   },
-//   apis: ["src/features/**/*.ts"],
-// };
-
-// const swaggerSpec = swaggerJsdoc(options);
-
-// export default swaggerSpec;

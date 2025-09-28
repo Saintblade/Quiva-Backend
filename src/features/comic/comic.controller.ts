@@ -4,55 +4,55 @@ import { ErrorHandler, ResponseHandler } from "../../error/ResponseHandler";
 import { AuthRequest } from "../../middleware/auth";
 import mongoose from "mongoose";
 import { TComicCreate } from "./comic.type";
+import CloudinaryService from "../../lib/claudinary";
 
 export const comicController = {
   async create(req: AuthRequest, res: Response) {
     try {
       const creatorId = req._id;
       const file = req.file as Express.Multer.File | undefined;
-      const comicData = JSON.parse(req.body.comicData || "{}");
+
+      const comicData = req.body.comicData
+        ? JSON.parse(req.body.comicData)
+        : req.body;
 
       const comic = await comicService.createComic(
         { creatorId, ...comicData },
         file?.path
       );
+
       return ResponseHandler(res, 201, "Comic created successfully", { comic });
     } catch (err: any) {
       ErrorHandler(res, err.message, 400);
     }
   },
+
   async createFullComic(req: AuthRequest, res: Response) {
     try {
       if (!req._id) return res.status(401).json({ message: "Unauthorized" });
 
-      const creatorId = new mongoose.Types.ObjectId(req._id); 
-
+      const creatorId = new mongoose.Types.ObjectId(req._id);
       const files = req.files as
-        | {
-            [fieldname: string]: Express.Multer.File[];
-          }
+        | { [fieldname: string]: Express.Multer.File[] }
         | undefined;
 
       const coverFile = files?.coverImage?.[0];
+      const pageFiles = files?.pages || [];
 
-      // 2. Chapters JSON
       let chapters: any[] = [];
       if (req.body.chapters) {
         try {
           chapters = JSON.parse(req.body.chapters);
-        } catch (err) {
+        } catch {
           return res.status(400).json({ message: "Invalid chapters JSON" });
         }
       }
 
-      // 3. Pages files
-      const pageFiles = files?.pages;
-
-      // Map uploaded files to chapter.pages
-      if (pageFiles && chapters.length) {
+      if (pageFiles.length && chapters.length) {
         let fileIndex = 0;
         for (const chapter of chapters) {
           if (!chapter.pages) continue;
+
           for (let i = 0; i < chapter.pages.length; i++) {
             const page = chapter.pages[i];
             if (page.contentType === "image" && pageFiles[fileIndex]) {
@@ -67,23 +67,27 @@ export const comicController = {
         creatorId,
         title: req.body.title,
         description: req.body.description,
-        genre: req.body.genre,
-        tags: req.body.tags,
-        status: req.body.status,
-        publishType: req.body.publishType,
-        price: req.body.price,
-        nftDetails: req.body.nftDetails,
+        genre: Array.isArray(req.body.genre)
+          ? req.body.genre
+          : [req.body.genre],
+        tags: Array.isArray(req.body.tags) ? req.body.tags : [req.body.tags],
+        status: req.body.status || "draft",
+        publishType: req.body.publishType || "free",
+        price: req.body.price || 0,
+        nftDetails: req.body.nftDetails || null,
         chapters,
+        coverImage: coverFile?.path, 
       };
 
       const comic = await comicService.createFullComic(comicData, coverFile);
 
-      return ResponseHandler(res, 201, "Comic created successfully", { comic });
+      return ResponseHandler(res, 201, "Full comic created successfully", {
+        comic,
+      });
     } catch (err: any) {
       ErrorHandler(res, err.message, 400);
     }
   },
-
   async getComicsByUser(req: AuthRequest, res: Response) {
     try {
       const userId = req._id;

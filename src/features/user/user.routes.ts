@@ -294,9 +294,13 @@ router.delete("/:id", auth, deleteUser);
 router.put(
   "/:id/profile",
   auth,
-  MulterService.uploadMultiple("files", 2),
+  MulterService.uploadFields([
+    { name: "avatar", maxCount: 1 },
+    { name: "banner", maxCount: 1 },
+  ]),
   updateProfile
 );
+
 router.put("/:id/email", auth, updateEmail);
 router.put("/:id/username", auth, updateUsername);
 router.put("/:id/become-creator", auth, becomeCreator);
