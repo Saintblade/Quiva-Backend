@@ -40,11 +40,7 @@ class UserService {
     return { message, user };
   }
 
-  async verifyWallet(
-    walletAddress: string,
-    message: string,
-    signature: string
-  ) {
+  async verifyWallet(walletAddress: string) {
     const normalizedAddress = walletAddress.toLowerCase();
 
     const user = await userRepository.findByEntity({

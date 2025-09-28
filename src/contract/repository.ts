@@ -10,7 +10,7 @@ import {
 import { IRepository } from "./IRepository";
 
 export type PopulateField =
-  | string 
+  | string
   | {
       path: string;
       select?: string;
@@ -207,6 +207,37 @@ class Repository<T extends Document> implements IRepository<T> {
         : selectField
       : "";
   }
+  // repository.ts (base)
+  async createWithSession(
+    entity: Partial<T>,
+    session: ClientSession
+  ): Promise<T> {
+    try {
+      const created = await this._model.create([entity], { session });
+      return created[0];
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
+
+  async createManyWithSession(
+    entities: Partial<T>[],
+    session: ClientSession
+  ): Promise<T[]> {
+    try {
+      return await this._model.create(entities, { session });
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
+
+  async saveWithSession(doc: T, session: ClientSession): Promise<T> {
+    try {
+      return await doc.save({ session });
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
 
   private applyPopulate(
     queryBuilder: any,
@@ -223,7 +254,7 @@ class Repository<T extends Document> implements IRepository<T> {
 
         if (select) populateConfig.select = select;
         if (populate) populateConfig.populate = populate;
-        if (options) populateConfig.options = options; 
+        if (options) populateConfig.options = options;
 
         return query.populate(populateConfig);
       }
