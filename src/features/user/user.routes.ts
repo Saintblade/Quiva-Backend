@@ -33,7 +33,7 @@ router.delete("/:id", auth, deleteUser);
 router.put(
   "/:id/profile",
   auth,
-  MulterService.uploadMultiple("files", 2),
+  MulterService.uploadMultiple("files", 2) as any,
   updateProfile
 );
 router.put("/:id/email", auth, updateEmail);

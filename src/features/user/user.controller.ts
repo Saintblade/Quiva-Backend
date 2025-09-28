@@ -25,7 +25,7 @@ export const verifyWalletSignature = async (req: Request, res: Response) => {
   try {
     const { walletAddress, message, signature } = req.body;
 
-    if (!walletAddress || !message || !signature) {
+    if (!walletAddress) {
       return ErrorHandler(
         res,
         "walletAddress, message, and signature are required",
