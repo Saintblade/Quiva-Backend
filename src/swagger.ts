@@ -126,9 +126,34 @@ const options: Options = {
         },
 
         // ===================== COMIC =====================
+        NFTCreate: {
+          type: "object",
+          required: ["comicId"],
+          properties: {
+            comicId: {
+              type: "string",
+              example: "64ff1a2b3c4d5e6789f01234",
+            },
+            mintStatus: {
+              type: "string",
+              enum: ["PENDING", "MINTED", "FAILED"],
+              default: "PENDING",
+            },
+            tokenId: { type: "string", example: "12345" },
+            contractAddress: { type: "string", example: "0xABCDEF123456" },
+            maxSupply: { type: "number", example: 1000 },
+            currentSupply: { type: "number", example: 0 },
+            royaltyPercentage: { type: "number", example: 10 },
+          },
+        },
         NFTDetails: {
           type: "object",
+          required: ["comicId"],
           properties: {
+            comicId: {
+              type: "string",
+              example: "64ff1a2b3c4d5e6789f01234",
+            },
             mintStatus: {
               type: "string",
               enum: ["pending", "minted"],
@@ -139,6 +164,20 @@ const options: Options = {
             maxSupply: { type: "number", example: 100 },
             currentSupply: { type: "number", example: 0 },
             royaltyPercentage: { type: "number", example: 10 },
+          },
+        },
+        NFTUpdate: {
+          type: "object",
+          properties: {
+            mintStatus: {
+              type: "string",
+              enum: ["PENDING", "MINTED", "FAILED"],
+            },
+            tokenId: { type: "string" },
+            contractAddress: { type: "string" },
+            maxSupply: { type: "number" },
+            currentSupply: { type: "number" },
+            royaltyPercentage: { type: "number" },
           },
         },
         ComicPage: {
@@ -188,9 +227,10 @@ const options: Options = {
             },
             totalPages: { type: "number" },
             status: { type: "string", enum: ["draft", "published"] },
-            publishType: { type: "string", enum: ["free", "paid"] },
+            publishType: { type: "string", enum: ["free", "nft"] },
             price: { type: "number" },
-            nftDetails: { $ref: "#/components/schemas/NFTDetails" },
+            // nftDetails: { $ref: "#/components/schemas/NFTDetails" },
+            nftDetails: { $ref: "#/components/schemas/NFTCreate" },
             views: { type: "number" },
             likes: { type: "number" },
             publishedAt: { type: "string", format: "date-time" },
@@ -199,48 +239,38 @@ const options: Options = {
           },
         },
 
-        // Comic: {
-        //   type: "object",
-        //   properties: {
-        //     _id: { type: "string" },
-        //     creatorId: { $ref: "#/components/schemas/ComicCreator" },
-        //     title: { type: "string" },
-        //     description: { type: "string" },
-        //     coverImage: { type: "string" },
-        //     genre: { type: "array", items: { type: "string" } },
-        //     tags: { type: "array", items: { type: "string" } },
-        //     chapters: {
-        //       type: "array",
-        //       items: { $ref: "#/components/schemas/ComicChapter" },
-        //     },
-        //     totalPages: { type: "number" },
-        //     status: { type: "string", enum: ["draft", "published"] },
-        //     publishType: { type: "string", enum: ["free", "paid"] },
-        //     price: { type: "number" },
-        //     nftDetails: { $ref: "#/components/schemas/NFTDetails" },
-        //     views: { type: "number" },
-        //     likes: { type: "number" },
-        //     publishedAt: { type: "string", format: "date-time" },
-        //     createdAt: { type: "string", format: "date-time" },
-        //     updatedAt: { type: "string", format: "date-time" },
-        //   },
-        // },
-
-        // Existing ComicCreate / ComicUpdate
         ComicCreate: {
-          type: "object",
-          required: ["title", "description", "genre"],
-          properties: {
-            title: { type: "string" },
-            publishType: { type: "string", enum: ["free", "nft"] },
-            description: { type: "string" },
-            genre: { type: "array", items: { type: "string" } },
-            tags: { type: "array", items: { type: "string" } },
-            chapters: {
-              type: "array",
-              items: { $ref: "#/components/schemas/ComicChapterCreate" },
+          oneOf: [
+            {
+              type: "object",
+              required: ["title", "description", "genre", "publishType"],
+              properties: {
+                title: { type: "string", example: "Free Comic" },
+                description: { type: "string" },
+                genre: { type: "array", items: { type: "string" } },
+                publishType: { type: "string", enum: ["free"] },
+                tags: { type: "array", items: { type: "string" } },
+              },
             },
-          },
+            {
+              type: "object",
+              required: [
+                "title",
+                "description",
+                "genre",
+                "publishType",
+                "nftDetails",
+              ],
+              properties: {
+                title: { type: "string", example: "NFT Comic" },
+                description: { type: "string" },
+                genre: { type: "array", items: { type: "string" } },
+                publishType: { type: "string", enum: ["nft"] },
+                tags: { type: "array", items: { type: "string" } },
+                nftDetails: { $ref: "#/components/schemas/NFTCreate" },
+              },
+            },
+          ],
         },
         ComicUpdate: {
           type: "object",
@@ -250,6 +280,11 @@ const options: Options = {
             genre: { type: "array", items: { type: "string" } },
             tags: { type: "array", items: { type: "string" } },
             status: { type: "string", enum: ["draft", "published"] },
+            nftDetails: { $ref: "#/components/schemas/NFTUpdate" },
+            // description: { type: "string" },
+            // genre: { type: "array", items: { type: "string" } },
+            // tags: { type: "array", items: { type: "string" } },
+            // status: { type: "string", enum: ["draft", "published"] },
           },
         },
 

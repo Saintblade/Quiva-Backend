@@ -5,6 +5,8 @@ import { IComic, TComicCreate } from "./comic.type";
 import { chapterRepository } from "../comic_chapter/comic_chapter.repository";
 import { pageRepository } from "../comic_page/comic_page.repository";
 import { PageContentType } from "../comic_page/comic_page.type";
+import { nftService } from "../nft/nft.service";
+import { MintStatus } from "../nft/nft.type";
 
 class ComicService {
   async createComic(data: TComicCreate, filePath?: string) {
@@ -18,8 +20,18 @@ class ComicService {
     const { chapters, ...rest } = data;
 
     const payload = { ...rest, coverImage: coverUrl };
-
-    return comicRepository.create(payload);
+    const comic = await comicRepository.create(payload);
+    const comicId = new mongoose.Types.ObjectId(comic._id);
+    if (data.publishType === "nft" && data.nftDetails) {
+      const nft = await nftService.create({
+        ...data.nftDetails,
+        comicId,
+        mintStatus: MintStatus.PENDING,
+      });
+      comic.nftId = nft._id;
+      await comic.save();
+    }
+    return comic;
   }
   async createFullComic(data: TComicCreate, file?: Express.Multer.File) {
     const session = await comicRepository.startTransaction();
@@ -42,12 +54,21 @@ class ComicService {
           status: data.status,
           publishType: data.publishType,
           price: data.price,
-          nftDetails: data.nftDetails,
+          // nftDetails: data.nftDetails,
           coverImage: coverUrl,
         },
         session
       );
-
+      const comicId = new mongoose.Types.ObjectId(comicDoc._id);
+      if (data.publishType === "nft" && data.nftDetails) {
+        const nft = await nftService.create({
+          ...data.nftDetails,
+          comicId,
+          mintStatus: MintStatus.PENDING,
+        });
+        comicDoc.nftId = nft._id;
+        await comicDoc.save();
+      }
       let totalPages = 0;
       const chapterIds: mongoose.Types.ObjectId[] = [];
 
@@ -121,6 +142,7 @@ class ComicService {
   async getComicById(id: string) {
     return comicRepository.findById(id, [
       { path: "creatorId", select: "username avatar" },
+      { path: "nftId" },
       {
         path: "chapters",
         select: "title totalPages chapterNumber createdAt",

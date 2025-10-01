@@ -11,7 +11,7 @@ export const comicController = {
     try {
       const creatorId = req._id;
       const file = req.file as Express.Multer.File | undefined;
-
+      const data: TComicCreate = req.body;
       const comicData = req.body.comicData
         ? JSON.parse(req.body.comicData)
         : req.body;
@@ -68,7 +68,7 @@ export const comicController = {
         status: req.body.status || "draft",
         publishType: req.body.publishType || "free",
         price: req.body.price || 0,
-        nftDetails: req.body.nftDetails || null,
+        // nftDetails: req.body.nftDetails || null,
         chapters,
       };
 

@@ -59,7 +59,7 @@ const router = Router();
  *                 example: draft
  *               publishType:
  *                 type: string
- *                 enum: [free, paid]
+ *                 enum: [free, nft]
  *                 example: free
  *               price:
  *                 type: number
@@ -143,7 +143,7 @@ const router = Router();
  *                 example: draft
  *               publishType:
  *                 type: string
- *                 enum: [free, paid]
+ *                 enum: [free, nft]
  *                 example: free
  *               price:
  *                 type: number

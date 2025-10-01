@@ -1,6 +1,7 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 import { IComicChapter } from "../comic_chapter/comic_chapter.type";
 import { IComicPage } from "../comic_page/comic_page.type";
+import { TNftCreate } from "../nft/nft.type";
 
 export enum ComicStatus {
   DRAFT = "draft",
@@ -10,12 +11,6 @@ export enum ComicStatus {
 export enum PublishType {
   FREE = "free",
   NFT = "nft",
-}
-
-export enum MintStatus {
-  PENDING = "pending",
-  MINTED = "minted",
-  FAILED = "failed",
 }
 
 export interface IComic {
@@ -30,14 +25,15 @@ export interface IComic {
   status: ComicStatus;
   publishType?: PublishType;
   price?: number;
-  nftDetails?: {
-    mintStatus: MintStatus;
-    tokenId?: string;
-    contractAddress?: string;
-    maxSupply?: number;
-    currentSupply?: number;
-    royaltyPercentage?: number;
-  };
+  nftId: mongoose.Types.ObjectId;
+  // nftDetails?: {
+  //   mintStatus: MintStatus;
+  //   tokenId?: string;
+  //   contractAddress?: string;
+  //   maxSupply?: number;
+  //   currentSupply?: number;
+  //   royaltyPercentage?: number;
+  // };
 
   views: number;
   likes: number;
@@ -55,22 +51,50 @@ export type TComicID = IComicDocument["_id"];
 
 export type TComicRead = Omit<IComic, "createdAt" | "updatedAt">;
 
-export type TComicCreate = Omit<
-  IComic,
-  | "views"
-  | "likes"
-  | "chapters"
-  | "totalPages"
-  | "createdAt"
-  | "updatedAt"
-  | "publishedAt"
-> & {
-  coverImage?: string;
-  chapters?: Array<
-    Omit<IComicChapter, "comicId" | "pages" | "createdAt" | "updatedAt"> & {
-      pages?: Array<Omit<IComicPage, "chapterId" | "createdAt" | "updatedAt">>;
-    }
-  >;
-};
+export type TComicCreate =
+  | (Omit<
+      IComic,
+      | "views"
+      | "likes"
+      | "chapters"
+      | "totalPages"
+      | "createdAt"
+      | "updatedAt"
+      | "publishedAt"
+      | "nftId"
+    > & {
+      coverImage?: string;
+      publishType: PublishType.FREE;
+      nftDetails?: never;
+      chapters?: Array<
+        Omit<IComicChapter, "comicId" | "pages" | "createdAt" | "updatedAt"> & {
+          pages?: Array<
+            Omit<IComicPage, "chapterId" | "createdAt" | "updatedAt">
+          >;
+        }
+      >;
+    })
+  | (Omit<
+      IComic,
+      | "views"
+      | "likes"
+      | "chapters"
+      | "totalPages"
+      | "createdAt"
+      | "updatedAt"
+      | "publishedAt"
+      | "nftId"
+    > & {
+      coverImage?: string;
+      publishType: PublishType.NFT;
+      nftDetails: TNftCreate;
+      chapters?: Array<
+        Omit<IComicChapter, "comicId" | "pages" | "createdAt" | "updatedAt"> & {
+          pages?: Array<
+            Omit<IComicPage, "chapterId" | "createdAt" | "updatedAt">
+          >;
+        }
+      >;
+    });
 
 export type TComicUpdate = Partial<TComicCreate>;
