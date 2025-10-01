@@ -88,7 +88,7 @@ async function seed() {
           contentType:
             pg % 2 === 0 ? PageContentType.TEXT : PageContentType.IMAGE,
           imageUrl: pg % 2 === 0 ? undefined : coverImage,
-          textContent: pg % 2 === 0 ? `Text content for page ${pg}` : undefined,
+          textContent: pg % 2 === 0 ? `Text my head  content for page ${pg}` : undefined,
         });
         pages.push(page._id);
       }
