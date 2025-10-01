@@ -10,7 +10,7 @@ export const getWalletMessage = async (req: Request, res: Response) => {
     if (!walletAddress) {
       return ErrorHandler(res, "Wallet address is required", 400);
     }
-    const user = await userService.verifyWallet(walletAddress);
+    const user = await userService.getOrCreateUserByWallet(walletAddress);
     const accessToken = JwtService.generateAccessToken({
       id: user.id,
       roles: user.role,
@@ -42,7 +42,7 @@ export const verifyWalletSignature = async (req: Request, res: Response) => {
       );
     }
 
-    const user = await userService.verifyWallet(walletAddress);
+    const user = await userService.getOrCreateUserByWallet(walletAddress);
     const accessToken = JwtService.generateAccessToken({
       id: user.id,
       roles: user.role,

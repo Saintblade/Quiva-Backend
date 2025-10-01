@@ -27,10 +27,7 @@ Content-Type: {{Json}}
 }
 
 ###
-@userId={{wallet_message.response.body.data.userId}}
 ###
-@MESSAGE={{wallet_message.response.body.data.message}}
-@ESCAPED_MESSAGE={{MESSAGE.replace("\n","  ")}}
 
 
 ### pass
@@ -46,10 +43,13 @@ Authorization: {{token}}
 }
 
 ###
+@userId={{wallet_auth.response.body.data.user._id}}
 @token = Bearer {{wallet_auth.response.body.data.accessToken}}
 ###
 @refreshToken = {{wallet_auth.response.body.data.refreshToken}}
 ###
+###
+@userId={{wallet_auth.response.body.data.user._id}}
 # @token = Bearer
 ### Create user no need for now
 POST {{PORT}}/

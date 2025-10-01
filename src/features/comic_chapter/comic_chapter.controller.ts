@@ -25,7 +25,10 @@ export const chapterController = {
           console.log({ pageData });
           let imageUrl = pageData.imageUrl;
 
-          if (pageData.contentType === "image" && uploadedFiles[i]) {
+          if (
+            pageData.contentType === PageContentType.IMAGE &&
+            uploadedFiles[i]
+          ) {
             const uploadResult = await CloudinaryService.uploadSingleImage(
               uploadedFiles[i].path
             );

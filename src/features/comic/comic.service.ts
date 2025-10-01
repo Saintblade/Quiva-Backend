@@ -1,57 +1,110 @@
 import mongoose from "mongoose";
 import CloudinaryService from "../../lib/claudinary";
 import { comicRepository } from "./comic.repository";
-import { IComic, TComicCreate } from "./comic.type";
+import {
+  IComic,
+  PublishType,
+  TComicCreate,
+  TComicCreateInput,
+} from "./comic.type";
 import { chapterRepository } from "../comic_chapter/comic_chapter.repository";
 import { pageRepository } from "../comic_page/comic_page.repository";
 import { PageContentType } from "../comic_page/comic_page.type";
+import { nftService } from "../nft/nft.service";
+import { MintStatus } from "../nft/nft.type";
 
 class ComicService {
-  async createComic(data: TComicCreate, filePath?: string) {
-    let coverUrl = data.coverImage;
+  private normalizePublishType(publishType?: string): PublishType {
+    if (!publishType) return PublishType.FREE;
+    const lower = publishType.toLowerCase();
+    return lower === "nft" ? PublishType.NFT : PublishType.FREE;
+  }
+  async createComic(data: TComicCreateInput, filePath?: string) {
+    const { creatorId, nftDetails, publishType, ...rest } = data;
 
+    const normalizedPublishType = this.normalizePublishType(publishType);
+
+    let coverUrl = data.coverImage;
     if (filePath) {
       const upload = await CloudinaryService.uploadSingleImage(filePath);
       coverUrl = upload.secure_url;
     }
 
-    const { chapters, ...rest } = data;
+    const payload: any = {
+      ...rest,
+      coverImage: coverUrl,
+      publishType: normalizedPublishType,
+    };
 
-    const payload = { ...rest, coverImage: coverUrl };
+    if (normalizedPublishType === PublishType.FREE) {
+      delete payload.price;
+    }
 
-    return comicRepository.create(payload);
+    const comic = await comicRepository.create(payload);
+
+    if (normalizedPublishType === PublishType.NFT) {
+      if (!nftDetails?.price) {
+        throw new Error("Price is required for NFT comics");
+      }
+
+      const nft = await nftService.create({
+        ...nftDetails,
+        comicId: comic._id,
+        mintStatus: MintStatus.PENDING,
+      });
+
+      comic.nftId = nft._id;
+      await comic.save();
+    }
+
+    return comic;
   }
-  async createFullComic(data: TComicCreate, file?: Express.Multer.File) {
+
+  async createFullComic(data: TComicCreateInput, file?: Express.Multer.File) {
+    const {
+      creatorId,
+      chapters,
+      nftDetails,
+      coverImage,
+      publishType,
+      ...rest
+    } = data;
+
+    const normalizedPublishType = this.normalizePublishType(publishType);
+
     const session = await comicRepository.startTransaction();
 
     try {
-      let coverUrl = data.coverImage;
-
+      let coverUrl = coverImage;
       if (file?.path) {
         const upload = await CloudinaryService.uploadSingleImage(file.path);
         coverUrl = upload.secure_url;
       }
 
       const comicDoc = await comicRepository.createWithSession(
-        {
-          creatorId: data.creatorId,
-          title: data.title,
-          description: data.description,
-          genre: data.genre,
-          tags: data.tags,
-          status: data.status,
-          publishType: data.publishType,
-          price: data.price,
-          nftDetails: data.nftDetails,
-          coverImage: coverUrl,
-        },
+        { ...rest, coverImage: coverUrl, publishType: normalizedPublishType },
         session
       );
+
+      if (normalizedPublishType === PublishType.NFT) {
+        if (!nftDetails?.price) {
+          throw new Error("Price is required for NFT comics");
+        }
+
+        const nft = await nftService.create({
+          ...nftDetails,
+          comicId: comicDoc._id,
+          mintStatus: MintStatus.PENDING,
+        });
+
+        comicDoc.nftId = nft._id;
+        await comicDoc.save();
+      }
 
       let totalPages = 0;
       const chapterIds: mongoose.Types.ObjectId[] = [];
 
-      for (const chapter of data.chapters || []) {
+      for (const chapter of chapters || []) {
         const chapterDoc = await chapterRepository.createWithSession(
           {
             comicId: comicDoc._id,
@@ -84,6 +137,7 @@ class ComicService {
             },
             session
           );
+
           pageIds.push(pageDoc._id);
           totalPages++;
         }
@@ -121,6 +175,7 @@ class ComicService {
   async getComicById(id: string) {
     return comicRepository.findById(id, [
       { path: "creatorId", select: "username avatar" },
+      { path: "nftId" },
       {
         path: "chapters",
         select: "title totalPages chapterNumber createdAt",
@@ -137,14 +192,35 @@ class ComicService {
   async getComics(limit = 20, skip = 0) {
     return comicRepository.getAll(undefined, {}, undefined, limit, skip);
   }
-
-  async updateCover(id: string, filePath: string) {
+  async updateCover(id: string, filePath?: string) {
+    if (!filePath) return comicRepository.findById(id); // nothing to update
     const upload = await CloudinaryService.uploadSingleImage(filePath);
     return comicRepository.updateById(id, { coverImage: upload.secure_url });
   }
 
-  async updateComic(id: string, data: Partial<IComic>) {
-    return comicRepository.updateById(id, data);
+  async updateComic(id: string, data: Partial<TComicCreate>) {
+    const comic = await comicRepository.findById(id);
+    if (!comic) throw new Error("Comic not found");
+
+    const basicFields: Array<keyof TComicCreate> = [
+      "title",
+      "description",
+      "tags",
+      "genre",
+      "status",
+    ];
+    basicFields.forEach((field) => {
+      if (data[field] !== undefined) {
+        (comic as any)[field] = data[field];
+      }
+    });
+
+    if (comic.publishType === PublishType.NFT && data.nftDetails) {
+      const nftIdStr = new mongoose.Types.ObjectId(comic.nftId).toString();
+      await nftService.updateByNftById(nftIdStr, data.nftDetails);
+    }
+    await comic.save();
+    return comic;
   }
 
   async deleteComic(id: string) {
