@@ -19,7 +19,7 @@ const comicSchema = new Schema<IComicDocument>(
       default: ComicStatus.DRAFT,
     },
     publishType: { type: String, enum: Object.values(PublishType) },
-    price: Number,
+    // price: Number,
     nftId: { type: Schema.Types.ObjectId, ref: "NFT" },
     views: { type: Number, default: 0 },
     likes: { type: Number, default: 0 },

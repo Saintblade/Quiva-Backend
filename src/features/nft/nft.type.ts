@@ -8,6 +8,7 @@ export enum MintStatus {
 
 export interface INFT {
   comicId: mongoose.Types.ObjectId;
+  price: number;
   mintStatus: MintStatus;
   tokenId?: string;
   contractAddress?: string;

@@ -18,7 +18,7 @@ const router = Router();
  * @swagger
  * /api/comics:
  *   post:
- *     summary: Create a comic (basic)
+ *     summary: Create a basic comic
  *     tags: [Comics]
  *     security:
  *       - bearerAuth: []
@@ -32,6 +32,7 @@ const router = Router();
  *               - title
  *               - description
  *               - genre
+ *               - publishType
  *             properties:
  *               title:
  *                 type: string
@@ -43,16 +44,15 @@ const router = Router();
  *                 type: array
  *                 items:
  *                   type: string
- *                 example: ["Action", "Drama"]
+ *                 example: ["Action", "Adventure"]
  *               tags:
  *                 type: array
  *                 items:
  *                   type: string
- *                 example: ["funny", "adventure"]
+ *                 example: ["funny", "hero"]
  *               coverImage:
  *                 type: string
  *                 format: binary
- *                 description: Cover image file
  *               status:
  *                 type: string
  *                 enum: [draft, published]
@@ -61,31 +61,24 @@ const router = Router();
  *                 type: string
  *                 enum: [free, nft]
  *                 example: free
- *               price:
- *                 type: number
- *                 example: 5.99
  *               nftDetails:
  *                 type: object
+ *                 required:
+ *                   - mintStatus
  *                 properties:
  *                   mintStatus:
  *                     type: string
  *                     enum: [pending, minted]
- *                     example: pending
  *                   tokenId:
  *                     type: string
- *                     example: "12345"
  *                   contractAddress:
  *                     type: string
- *                     example: "0xABCDEF123456"
  *                   maxSupply:
  *                     type: number
- *                     example: 100
  *                   currentSupply:
  *                     type: number
- *                     example: 0
  *                   royaltyPercentage:
  *                     type: number
- *                     example: 10
  *     responses:
  *       201:
  *         description: Comic created successfully
@@ -98,7 +91,76 @@ const router = Router();
  *                   type: string
  *                 comic:
  *                   $ref: '#/components/schemas/Comic'
- *
+ */
+
+/**
+ * @swagger
+ * /api/comics:
+ *   post:
+ *     summary: Create a basic comic
+ *     tags: [Comics]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - title
+ *               - description
+ *               - genre
+ *               - publishType
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 example: "My Comic"
+ *               description:
+ *                 type: string
+ *                 example: "A short description of my comic"
+ *               genre:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 example: ["Action", "Adventure"]
+ *               tags:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                 example: ["funny", "hero"]
+ *               coverImage:
+ *                 type: string
+ *                 format: binary
+ *               status:
+ *                 type: string
+ *                 enum: [draft, published]
+ *                 example: draft
+ *               publishType:
+ *                 type: string
+ *                 enum: [free, nft]
+ *                 example: free
+ *               nftDetails:
+ *                 type: object
+ *                 required:
+ *                   - mintStatus
+ *                 properties:
+ *                   mintStatus:
+ *                     type: string
+ *                     enum: [pending, minted]
+ *                   price:
+ *                     type: number
+ *                     example: 5.99
+ *                   tokenId:
+ *                     type: string
+ *                   contractAddress:
+ *                     type: string
+ *                   maxSupply:
+ *                     type: number
+ *                   currentSupply:
+ *                     type: number
+ *                   royaltyPercentage:
+ *                     type: number
  */
 
 /**
@@ -119,6 +181,7 @@ const router = Router();
  *               - title
  *               - description
  *               - genre
+ *               - publishType
  *               - pages
  *             properties:
  *               title:
@@ -136,7 +199,16 @@ const router = Router();
  *                 type: array
  *                 items:
  *                   type: string
- *                 example: ["funny", "hero"]
+ *               coverImage:
+ *                 type: string
+ *                 format: binary
+ *                 description: Optional cover image
+ *               pages:
+ *                 type: array
+ *                 items:
+ *                   type: string
+ *                   format: binary
+ *                 description: Page images auto-assigned as Chapter 1
  *               status:
  *                 type: string
  *                 enum: [draft, published]
@@ -145,79 +217,37 @@ const router = Router();
  *                 type: string
  *                 enum: [free, nft]
  *                 example: free
- *               price:
- *                 type: number
- *                 example: 5.99
  *               nftDetails:
  *                 type: object
+ *                 required:
+ *                   - mintStatus
  *                 properties:
  *                   mintStatus:
  *                     type: string
  *                     enum: [pending, minted]
- *                     example: pending
+ *                   price:
+ *                     type: number
+ *                     example: 5.99
  *                   tokenId:
  *                     type: string
- *                     example: "12345"
  *                   contractAddress:
  *                     type: string
- *                     example: "0xABCDEF123456"
  *                   maxSupply:
  *                     type: number
- *                     example: 100
  *                   currentSupply:
  *                     type: number
- *                     example: 0
  *                   royaltyPercentage:
  *                     type: number
- *                     example: 10
- *               coverImage:
- *                 type: string
- *                 format: binary
- *                 description: Optional cover image file (if not provided, the first page will be used as cover)
- *               pages:
- *                 type: array
- *                 items:
- *                   type: string
- *                   format: binary
- *                 description: Page image files (auto-assigned as Chapter 1 pages in order)
- *     responses:
- *       201:
- *         description: Comic created successfully
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 message:
- *                   type: string
- *                 comic:
- *                   $ref: '#/components/schemas/Comic'
- *
- * /api/comics/all:
- *   get:
- *     summary: Get all comics
- *     tags: [Comics]
- *     parameters:
- *       - in: query
- *         name: limit
- *         schema:
- *           type: integer
- *           default: 20
- *       - in: query
- *         name: skip
- *         schema:
- *           type: integer
- *           default: 0
- *     responses:
- *       200:
- *         description: List of comics
- *
+ */
+
+/**
+ * @swagger
  * /api/comics/user_comic:
  *   get:
- *     summary: Get all user comics
+ *     summary: Get all comics created by the authenticated user
  *     tags: [Comics]
  *     security:
- *        - bearerAuth: []
+ *       - bearerAuth: []
  *     parameters:
  *       - in: query
  *         name: limit
@@ -231,89 +261,7 @@ const router = Router();
  *           default: 0
  *     responses:
  *       200:
- *         description: List of comics
- *
- * /api/comics/{id}/cover:
- *   put:
- *     summary: Update a comic's cover image
- *     tags: [Comics]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         schema:
- *           type: string
- *         required: true
- *         description: Comic ID
- *     requestBody:
- *       required: true
- *       content:
- *         multipart/form-data:
- *           schema:
- *             type: object
- *             properties:
- *               coverImage:
- *                 type: string
- *                 format: binary
- *     responses:
- *       200:
- *         description: Cover image updated successfully
- *
- * /api/comics/{id}:
- *   get:
- *     summary: Get a comic by ID
- *     tags: [Comics]
- *     parameters:
- *       - in: path
- *         name: id
- *         schema:
- *           type: string
- *         required: true
- *         description: Comic ID
- *     responses:
- *       200:
- *         description: Comic found
- *       404:
- *         description: Comic not found
- *
- *   put:
- *     summary: Update a comic
- *     tags: [Comics]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         schema:
- *           type: string
- *         required: true
- *         description: Comic ID
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: "#/components/schemas/ComicUpdate"
- *     responses:
- *       200:
- *         description: Comic updated successfully
- *
- *   delete:
- *     summary: Delete a comic
- *     tags: [Comics]
- *     security:
- *       - bearerAuth: []
- *     parameters:
- *       - in: path
- *         name: id
- *         schema:
- *           type: string
- *         required: true
- *         description: Comic ID
- *     responses:
- *       200:
- *         description: Comic deleted successfully
+ *         description: List of user's comics
  */
 
 router.post(
@@ -337,12 +285,94 @@ router.post(
 
 router.get("/user_comic", auth, comicController.getComicsByUser);
 
+/**
+ * @swagger
+ * /api/comics/all:
+ *   get:
+ *     summary: Get all comics
+ *     tags: [Comics]
+ *     responses:
+ *       200:
+ *         description: List of all comics
+ */
 router.get("/all", comicController.getAll);
 
+/**
+ * @swagger
+ * /api/comics/{id}:
+ *   get:
+ *     summary: Get comic by ID
+ *     tags: [Comics]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Comic ID
+ *     responses:
+ *       200:
+ *         description: Comic found
+ *       404:
+ *         description: Comic not found
+ */
 router.get("/:id", comicController.getOne);
 
+/**
+ * @swagger
+ * /api/comics/{id}:
+ *   put:
+ *     summary: Update comic by ID
+ *     tags: [Comics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: "#/components/schemas/ComicUpdate"
+ *     responses:
+ *       200:
+ *         description: Comic updated successfully
+ */
 router.put("/:id", auth, verifyRole(Roles.CREATOR), comicController.update);
 
+/**
+ * @swagger
+ * /api/comics/{id}/cover:
+ *   put:
+ *     summary: Update comic cover image
+ *     tags: [Comics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Comic ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               coverImage:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: Cover image updated successfully
+ */
 router.put(
   "/:id/cover",
   auth,
@@ -351,6 +381,25 @@ router.put(
   comicController.updateCover
 );
 
+/**
+ * @swagger
+ * /api/comics/{id}:
+ *   delete:
+ *     summary: Delete comic by ID
+ *     tags: [Comics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Comic ID
+ *     responses:
+ *       200:
+ *         description: Comic deleted successfully
+ */
 router.delete("/:id", auth, verifyRole(Roles.CREATOR), comicController.delete);
 
 export default router;

@@ -9,6 +9,7 @@ const nftSchema = new mongoose.Schema<INFTDocument>(
       enum: Object.values(MintStatus),
       default: MintStatus.PENDING,
     },
+    price: { type: Number, default: 0.01 },
     tokenId: String,
     contractAddress: String,
     maxSupply: Number,
