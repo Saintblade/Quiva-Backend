@@ -81,7 +81,7 @@ export const comicController = {
   async getComicsByUser(req: AuthRequest, res: Response) {
     try {
       const userId = req._id;
-      const limit = Number(req.query.limit) || 20;
+      const limit = Number(req.query.limit) || 200;
       const skip = Number(req.query.skip) || 0;
 
       const comics = await comicService.getComicsByUser(userId!, limit, skip);
@@ -106,7 +106,7 @@ export const comicController = {
   async getAll(req: Request, res: Response) {
     try {
       // Pagination parameters
-      const limit = Number(req.query.limit) || 20;
+      const limit = Number(req.query.limit) || 200;
       const skip = Number(req.query.skip) || 0;
 
       // Validate pagination parameters
