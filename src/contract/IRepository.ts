@@ -1,4 +1,9 @@
-import { RootFilterQuery, UpdateQuery, PopulatedDoc } from "mongoose";
+import {
+  RootFilterQuery,
+  UpdateQuery,
+  PopulatedDoc,
+  SortOrder,
+} from "mongoose";
 
 export interface IRepository<T> {
   create(entity: Partial<T>): Promise<T>;
@@ -7,7 +12,8 @@ export interface IRepository<T> {
     query?: RootFilterQuery<T>,
     populateFields?: string | string[] | { path: string; select: string }[],
     limit?: number,
-    skip?: number
+    skip?: number,
+    sort?: { [x: string]: SortOrder }
   ): Promise<T[]>;
   findById(
     id: string,

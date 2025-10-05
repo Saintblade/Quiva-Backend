@@ -12,14 +12,13 @@ export const comicController = {
       if (!req._id) return ErrorHandler(res, "Unauthorized", 401);
 
       const creatorId = new mongoose.Types.ObjectId(req._id);
+      console.log({ creatorId });
       const file = req.file as Express.Multer.File | undefined;
 
-      // Parse comicData if sent as JSON string (from multipart/form-data)
       const comicData: TComicCreateInput = req.body.comicData
         ? JSON.parse(req.body.comicData)
         : req.body;
 
-      // Include creatorId from middleware
       const comic = await comicService.createComic(
         { ...comicData, creatorId },
         file?.path
@@ -36,6 +35,7 @@ export const comicController = {
       if (!req._id) return ErrorHandler(res, "Unauthorized", 401);
 
       const creatorId = new mongoose.Types.ObjectId(req._id);
+      console.log({ creatorId });
       const files = req.files as
         | { [fieldname: string]: Express.Multer.File[] }
         | undefined;
@@ -65,7 +65,6 @@ export const comicController = {
         ];
       }
 
-
       comicData.creatorId = creatorId;
 
       const comic = await comicService.createFullComic(
@@ -81,7 +80,7 @@ export const comicController = {
   async getComicsByUser(req: AuthRequest, res: Response) {
     try {
       const userId = req._id;
-      const limit = Number(req.query.limit) || 20;
+      const limit = Number(req.query.limit) || 50;
       const skip = Number(req.query.skip) || 0;
 
       const comics = await comicService.getComicsByUser(userId!, limit, skip);
@@ -108,7 +107,24 @@ export const comicController = {
       const limit = Number(req.query.limit) || 20;
       const skip = Number(req.query.skip) || 0;
 
-      const comics = await comicService.getComics(limit, skip);
+      const search = req.query.search as string | undefined;
+      const genre = req.query.genre as string | string[] | undefined;
+      const publishType = req.query.publishType as string | undefined;
+      const status = req.query.status as string | undefined;
+      const tags = req.query.tags as string | string[] | undefined;
+
+      const sortBy = req.query.sortBy as string | undefined;
+      const sortOrder = req.query.sortOrder as "asc" | "desc" | undefined;
+
+      const comics = await comicService.getComics(limit, skip, {
+        genre,
+        publishType,
+        search,
+        sortBy,
+        sortOrder,
+        status,
+        tags,
+      });
       return ResponseHandler(res, 200, "All comics fetched", { comics });
     } catch (err: any) {
       ErrorHandler(res, err.message, 400);

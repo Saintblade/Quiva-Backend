@@ -6,6 +6,7 @@ import {
   isValidObjectId,
   PipelineStage,
   ClientSession,
+  SortOrder,
 } from "mongoose";
 import { IRepository } from "./IRepository";
 
@@ -38,13 +39,14 @@ class Repository<T extends Document> implements IRepository<T> {
     query?: FilterQuery<T>,
     populateFields?: PopulateField | PopulateField[],
     limit = 20,
-    skip = 0
+    skip = 0,
+    sort: { [x: string]: SortOrder } = { createdAt: -1 }
   ): Promise<T[]> {
     try {
       const fieldsToSelect = this.formatSelectFields(selectField);
       let queryBuilder = this._model
         .find(query || {})
-        .sort({ createdAt: -1 })
+        .sort(sort)
         .select(fieldsToSelect)
         .limit(limit)
         .skip(skip);

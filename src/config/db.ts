@@ -14,7 +14,7 @@ const connectDB = async (): Promise<any> => {
       socketTimeoutMS: 45000, // Close sockets after 45s
     };
 
-    const db = await mongoose.connect(mongoUri, options);
+    const db = await mongoose.connect(mongoUri);
 
     console.log("✅ MongoDB Connected Successfully");
     console.log("📍 Connected to:", mongoose.connection.host);

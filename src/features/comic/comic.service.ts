@@ -1,8 +1,10 @@
-import mongoose from "mongoose";
+import mongoose, { FilterQuery, SortOrder } from "mongoose";
 import CloudinaryService from "../../lib/claudinary";
 import { comicRepository } from "./comic.repository";
 import {
+  ComicFilters,
   IComic,
+  IComicDocument,
   PublishType,
   TComicCreate,
   TComicCreateInput,
@@ -19,6 +21,68 @@ class ComicService {
     const lower = publishType.toLowerCase();
     return lower === "nft" ? PublishType.NFT : PublishType.FREE;
   }
+  private normalizeArrayField(value?: string | string[]): string[] {
+    if (!value) return [];
+    if (Array.isArray(value)) {
+      return value
+        .flatMap((v) => v.split(","))
+        .map((v) => v.trim())
+        .filter(Boolean);
+    }
+    return value
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
+  }
+
+  private buildComicQuery(filters: ComicFilters): Record<string, any> {
+    const orConditions: any[] = [];
+
+    if (filters.search) {
+      orConditions.push(
+        { title: { $regex: filters.search, $options: "i" } },
+        { description: { $regex: filters.search, $options: "i" } }
+      );
+    }
+    if (filters.genre) {
+      const genres = this.normalizeArrayField(filters.genre);
+      orConditions.push({
+        genre: { $elemMatch: { $regex: genres.join("|"), $options: "i" } },
+      });
+    }
+    if (filters.tags) {
+      const tags = this.normalizeArrayField(filters.tags);
+      orConditions.push({
+        tags: { $elemMatch: { $regex: tags.join("|"), $options: "i" } },
+      });
+    }
+    const query: any = {};
+    if (filters.publishType) query.publishType = filters.publishType;
+    if (filters.status) query.status = filters.status;
+
+    if (orConditions.length > 0) query.$or = orConditions;
+
+    return query;
+  }
+
+  private getSortOptions(sortBy?: string, sortOrder?: "asc" | "desc") {
+    const validSortFields = [
+      "createdAt",
+      "updatedAt",
+      "publishedAt",
+      "views",
+      "likes",
+      "title",
+      "totalPages",
+    ];
+
+    const sortField = validSortFields.includes(sortBy || "")
+      ? sortBy
+      : "createdAt";
+    const order: SortOrder = sortOrder === "asc" ? 1 : -1;
+
+    return { [sortField as string]: order };
+  }
   async createComic(data: TComicCreateInput, filePath?: string) {
     const { creatorId, nftDetails, publishType, ...rest } = data;
 
@@ -34,6 +98,9 @@ class ComicService {
       ...rest,
       coverImage: coverUrl,
       publishType: normalizedPublishType,
+      creatorId,
+      genre: this.normalizeArrayField(data.genre),
+      tags: this.normalizeArrayField(data.tags),
     };
 
     if (normalizedPublishType === PublishType.FREE) {
@@ -76,13 +143,21 @@ class ComicService {
 
     try {
       let coverUrl = coverImage;
+      console.log({ file });
       if (file?.path) {
         const upload = await CloudinaryService.uploadSingleImage(file.path);
         coverUrl = upload.secure_url;
       }
 
       const comicDoc = await comicRepository.createWithSession(
-        { ...rest, coverImage: coverUrl, publishType: normalizedPublishType },
+        {
+          ...rest,
+          coverImage: coverUrl,
+          publishType: normalizedPublishType,
+          creatorId,
+          genre: this.normalizeArrayField(data.genre),
+          tags: this.normalizeArrayField(data.tags),
+        },
         session
       );
 
@@ -162,14 +237,37 @@ class ComicService {
     }
   }
 
-  async getComicsByUser(userId: string, limit = 20, skip = 0) {
-    return comicRepository.getAll(
+  async getComicsByUser(
+    userId: string,
+    limit = 20,
+    skip = 0,
+    filters: Omit<ComicFilters, "creatorId"> = {}
+  ) {
+    const query = this.buildComicQuery({ ...filters, creatorId: userId });
+    console.log({ getComicsByUser_query: JSON.stringify(query) });
+
+    const sortOptions = this.getSortOptions(filters.sortBy, filters.sortOrder);
+    const comics = await comicRepository.getAll(
       undefined,
-      { creatorId: userId },
+      { creatorId: userId, ...query },
       [{ path: "creatorId", select: "username avatar" }],
       limit,
-      skip
+      skip,
+      sortOptions
     );
+    const total = await comicRepository.count(query);
+
+    return {
+      data: comics,
+      pagination: {
+        total,
+        limit,
+        skip,
+        hasMore: skip + comics.length < total,
+        currentPage: Math.floor(skip / limit) + 1,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async getComicById(id: string) {
@@ -189,8 +287,46 @@ class ComicService {
     ]);
   }
 
-  async getComics(limit = 20, skip = 0) {
-    return comicRepository.getAll(undefined, {}, undefined, limit, skip);
+  async getComics(limit = 20, skip = 0, filters: ComicFilters = {}) {
+    const query = this.buildComicQuery(filters);
+    console.log({ getComics_query: JSON.stringify(query) });
+    const sortOptions = this.getSortOptions(filters.sortBy, filters.sortOrder);
+
+    const comics = await comicRepository.getAll(
+      undefined,
+      { ...query },
+      [
+        { path: "creatorId", select: "username avatar" },
+        { path: "nftId" },
+        {
+          path: "chapters",
+          select: "title totalPages chapterNumber createdAt",
+          options: { sort: { chapterNumber: 1 } },
+          populate: {
+            path: "pages",
+            select: "pageNumber imageUrl",
+            options: { sort: { pageNumber: 1 } },
+          },
+        },
+      ],
+      limit,
+      skip,
+      sortOptions
+    );
+
+    const total = await comicRepository.count(query);
+
+    return {
+      data: comics,
+      pagination: {
+        total,
+        limit,
+        skip,
+        hasMore: skip + comics.length < total,
+        currentPage: Math.floor(skip / limit) + 1,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
   }
   async updateCover(id: string, filePath?: string) {
     if (!filePath) return comicRepository.findById(id); // nothing to update
