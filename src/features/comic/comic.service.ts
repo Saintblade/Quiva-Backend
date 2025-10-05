@@ -14,6 +14,7 @@ import { pageRepository } from "../comic_page/comic_page.repository";
 import { PageContentType } from "../comic_page/comic_page.type";
 import { nftService } from "../nft/nft.service";
 import { MintStatus } from "../nft/nft.type";
+import PinataService from "../../lib/pinata";
 
 class ComicService {
   private normalizePublishType(publishType?: string): PublishType {
@@ -87,11 +88,16 @@ class ComicService {
     const { creatorId, nftDetails, publishType, ...rest } = data;
 
     const normalizedPublishType = this.normalizePublishType(publishType);
+    if (normalizedPublishType === PublishType.NFT && !nftDetails?.price) {
+      throw new Error("Price is required for NFT comics");
+    }
 
     let coverUrl = data.coverImage;
     if (filePath) {
-      const upload = await CloudinaryService.uploadSingleImage(filePath);
-      coverUrl = upload.secure_url;
+      const upload = await PinataService.uploadFile(filePath);
+      // const upload = await CloudinaryService.uploadSingleImage(filePath);
+      coverUrl = upload.url;
+      // coverUrl = upload.secure_url;
     }
 
     const payload: any = {
@@ -118,6 +124,7 @@ class ComicService {
         ...nftDetails,
         comicId: comic._id,
         mintStatus: MintStatus.PENDING,
+        price: nftDetails?.price,
       });
 
       comic.nftId = nft._id;
@@ -138,6 +145,9 @@ class ComicService {
     } = data;
 
     const normalizedPublishType = this.normalizePublishType(publishType);
+    if (normalizedPublishType === PublishType.NFT && !nftDetails?.price) {
+      throw new Error("Price is required for NFT comics");
+    }
 
     const session = await comicRepository.startTransaction();
 
@@ -145,8 +155,11 @@ class ComicService {
       let coverUrl = coverImage;
       console.log({ file });
       if (file?.path) {
-        const upload = await CloudinaryService.uploadSingleImage(file.path);
-        coverUrl = upload.secure_url;
+        // const upload = await CloudinaryService.uploadSingleImage(file.path);
+        // coverUrl = upload.secure_url;
+        const upload = await PinataService.uploadFile(file.path);
+        // const upload = await CloudinaryService.uploadSingleImage(filePath);
+        coverUrl = upload.url;
       }
 
       const comicDoc = await comicRepository.createWithSession(
@@ -170,6 +183,7 @@ class ComicService {
           ...nftDetails,
           comicId: comicDoc._id,
           mintStatus: MintStatus.PENDING,
+          price: nftDetails?.price,
         });
 
         comicDoc.nftId = nft._id;
@@ -195,10 +209,14 @@ class ComicService {
           let pageImageUrl = page.imageUrl;
 
           if (page.contentType === PageContentType.IMAGE && page.imageUrl) {
-            const upload = await CloudinaryService.uploadSingleImage(
-              page.imageUrl
-            );
-            pageImageUrl = upload.secure_url;
+            // const upload = await CloudinaryService.uploadSingleImage(
+            //   page.imageUrl
+            // );
+            // pageImageUrl = upload.secure_url;
+            const upload = await PinataService.uploadFile(page.imageUrl);
+            // const upload = await CloudinaryService.uploadSingleImage(filePath);
+            // coverUrl = upload.url;
+            pageImageUrl = upload.url;
           }
 
           const pageDoc = await pageRepository.createWithSession(
@@ -330,8 +348,14 @@ class ComicService {
   }
   async updateCover(id: string, filePath?: string) {
     if (!filePath) return comicRepository.findById(id); // nothing to update
-    const upload = await CloudinaryService.uploadSingleImage(filePath);
-    return comicRepository.updateById(id, { coverImage: upload.secure_url });
+    const upload = await PinataService.uploadFile(filePath);
+    // const upload = await CloudinaryService.uploadSingleImage(filePath);
+    // coverUrl = upload.url;
+    // pageImageUrl = upload.url;
+
+    // const upload = await CloudinaryService.uploadSingleImage(filePath);
+    return comicRepository.updateById(id, { coverImage: upload.url });
+    // return comicRepository.updateById(id, { coverImage: upload.secure_url });
   }
 
   async updateComic(id: string, data: Partial<TComicCreate>) {

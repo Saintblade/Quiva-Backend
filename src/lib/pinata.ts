@@ -21,7 +21,9 @@ export interface PinataUploadResult {
 }
 
 class PinataService {
-  static async uploadFile(filePath: string): Promise<PinataUploadResult> {
+  static async uploadFile(
+    filePath: string
+  ): Promise<{ upload: PinataUploadResult; url: string }> {
     try {
       if (!fs.existsSync(filePath)) {
         throw new Error(`File not found: ${filePath}`);
@@ -40,12 +42,12 @@ class PinataService {
 
       const upload = await pinata.upload.public.file(file);
 
-      const url = await pinata.gateways.public.convert(upload.cid);
+      const url = await this.getPublicUrl(upload.cid);
 
-      console.log(`✅ Uploaded: ${url}`);
+      console.log(`Uploaded: ${url}`);
       fs.unlinkSync(filePath);
 
-      return upload;
+      return { upload, url };
     } catch (error) {
       console.error("Error uploading file:", error);
       if (fs.existsSync(filePath)) {
@@ -57,9 +59,7 @@ class PinataService {
 
   static async getUrl(ipfsHash: string): Promise<GetCIDResponse> {
     try {
-      const file = await pinata.gateways.public.get(
-        "bafkreiac3t35fklpiwqonav2vj4x2dh6x2zugkdu7dsh6zkaq5jr33lcwy"
-      );
+      const file = await pinata.gateways.public.get(ipfsHash);
       console.log({ file: file.data, content: file.contentType });
       return file;
     } catch (error) {
@@ -67,49 +67,41 @@ class PinataService {
       throw new Error("Failed to unpin from Pinata. Check SDK documentation.");
     }
   }
+  static async getPublicUrl(cid: string): Promise<string> {
+    try {
+      const url = await pinata.gateways.public.convert(cid);
+      return url;
+    } catch (error) {
+      console.error("❌ Error generating public URL:", error);
+      throw new Error("Failed to convert CID to gateway URL.");
+    }
+  }
   static async uploadMultipleFiles(
     filePaths: string[]
-  ): Promise<PinataUploadResult[]> {
+  ): Promise<{ upload: PinataUploadResult; url: string }[]> {
     try {
-      const files: File[] = [];
-      const validFilePaths: string[] = [];
+      const results: { upload: PinataUploadResult; url: string }[] = [];
 
       for (const filePath of filePaths) {
-        if (!fs.existsSync(filePath)) {
-          console.warn(`⚠️ File not found: ${filePath}`);
-          continue;
-        }
+        if (!fs.existsSync(filePath)) continue;
 
         const stats = fs.statSync(filePath);
-        if (stats.size > 20 * 1024 * 1024) {
-          console.warn(`Skipping large file: ${path.basename(filePath)}`);
-          continue;
-        }
+        if (stats.size > 20 * 1024 * 1024) continue;
 
         const fileBuffer = fs.readFileSync(filePath);
         const fileName = path.basename(filePath);
         const mimeType = this.getMimeType(filePath);
-
         const file = new File([fileBuffer], fileName, { type: mimeType });
-        files.push(file);
-        validFilePaths.push(filePath);
+
+        const upload = await pinata.upload.public.file(file);
+        const url = await this.getPublicUrl(upload.cid);
+        results.push({ upload, url });
+
+        fs.unlinkSync(filePath);
       }
 
-      if (files.length === 0) {
-        throw new Error("No valid files to upload");
-      }
-
-      const upload = await pinata.upload.public.fileArray(files);
-
-      validFilePaths.forEach((filePath) => {
-        if (fs.existsSync(filePath)) {
-          fs.unlinkSync(filePath);
-        }
-      });
-
-      console.log(`✅ Uploaded ${files.length} files with CID: ${upload.cid}`);
-
-      return [upload];
+      console.log(`Uploaded ${results.length} files.`);
+      return results;
     } catch (error) {
       console.error("Error uploading multiple files:", error);
       throw error;
@@ -118,10 +110,8 @@ class PinataService {
 
   static async remove(ipfsHash: string): Promise<void> {
     try {
-      console.warn(
-        "⚠️ Remove method needs implementation based on current SDK"
-      );
-      console.log(`🗑️ Would unpin: ${ipfsHash}`);
+      console.warn("Remove method needs implementation based on current SDK");
+      console.log(`Would unpin: ${ipfsHash}`);
     } catch (error) {
       console.error("Error unpinning:", error);
       throw new Error("Failed to unpin from Pinata. Check SDK documentation.");
@@ -204,7 +194,6 @@ class PinataService {
     return mimeTypes[ext] || "application/octet-stream";
   }
 
-  // 🔧 Additional helper to get file type category
   static getFileTypeCategory(filePath: string): string {
     const mimeType = this.getMimeType(filePath);
 
