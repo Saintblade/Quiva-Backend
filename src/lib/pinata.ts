@@ -1,6 +1,7 @@
 import { GetCIDResponse, PinataSDK } from "pinata";
 import fs from "fs";
 import path from "path";
+import { generateRequestId } from "../helper/generateRequestId";
 
 const pinata = new PinataSDK({
   pinataJwt: process.env.PINATA_JWT,
@@ -76,31 +77,38 @@ class PinataService {
       throw new Error("Failed to convert CID to gateway URL.");
     }
   }
+
   static async uploadMultipleFiles(
-    filePaths: string[]
+    filePaths: string[],
+    userId?: string,
+    groupId?: string
   ): Promise<{ upload: PinataUploadResult; url: string }[]> {
     try {
-      const results: { upload: PinataUploadResult; url: string }[] = [];
+      let group = null;
+      if (!groupId && userId) {
+        const groupResponse = await pinata.groups.public.create({
+          name: `user-${userId}-uploads`,
+        });
+        group = groupResponse;
+      }
+
+      const results = [];
 
       for (const filePath of filePaths) {
-        if (!fs.existsSync(filePath)) continue;
-
-        const stats = fs.statSync(filePath);
-        if (stats.size > 20 * 1024 * 1024) continue;
-
         const fileBuffer = fs.readFileSync(filePath);
         const fileName = path.basename(filePath);
         const mimeType = this.getMimeType(filePath);
         const file = new File([fileBuffer], fileName, { type: mimeType });
 
-        const upload = await pinata.upload.public.file(file);
+        const upload = await pinata.upload.public
+          .file(file)
+          .group(group?.id || groupId);
         const url = await this.getPublicUrl(upload.cid);
-        results.push({ upload, url });
 
+        results.push({ upload, url });
         fs.unlinkSync(filePath);
       }
 
-      console.log(`Uploaded ${results.length} files.`);
       return results;
     } catch (error) {
       console.error("Error uploading multiple files:", error);

@@ -159,7 +159,6 @@ class ComicService {
         coverUrl = uploads[0].url;
       }
 
-
       const comicDoc = await comicRepository.createWithSession(
         {
           ...rest,
@@ -213,7 +212,7 @@ class ComicService {
 
         const uploadedFiles =
           imageFilePaths.length > 0
-            ? await PinataService.uploadMultipleFiles(imageFilePaths)
+            ? await PinataService.uploadMultipleFiles(imageFilePaths, true)
             : [];
 
         const uploadedUrlMap = uploadedFiles.reduce((acc, item, index) => {
