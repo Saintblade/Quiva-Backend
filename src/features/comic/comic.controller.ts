@@ -81,7 +81,7 @@ export const comicController = {
   async getComicsByUser(req: AuthRequest, res: Response) {
     try {
       const userId = req._id;
-      const limit = Number(req.query.limit) || 20;
+      const limit = Number(req.query.limit) || 200;
       const skip = Number(req.query.skip) || 0;
 
       const comics = await comicService.getComicsByUser(userId!, limit, skip);
@@ -105,11 +105,45 @@ export const comicController = {
 
   async getAll(req: Request, res: Response) {
     try {
-      const limit = Number(req.query.limit) || 20;
+      // Pagination parameters
+      const limit = Number(req.query.limit) || 200;
       const skip = Number(req.query.skip) || 0;
 
-      const comics = await comicService.getComics(limit, skip);
-      return ResponseHandler(res, 200, "All comics fetched", { comics });
+      // Validate pagination parameters
+      if (limit < 1 || limit > 100) {
+        return ErrorHandler(res, "Limit must be between 1 and 100", 400);
+      }
+
+      if (skip < 0) {
+        return ErrorHandler(res, "Skip must be a positive number", 400);
+      }
+
+      // Filter parameters
+      const search = req.query.search as string | undefined;
+      const genre = req.query.genre as string | string[] | undefined;
+      const publishType = req.query.publishType as string | undefined;
+      const status = req.query.status as string | undefined;
+      const tags = req.query.tags as string | string[] | undefined;
+
+      // Sort parameters
+      const sortBy = req.query.sortBy as string | undefined;
+      const sortOrder = req.query.sortOrder as 'asc' | 'desc' | undefined;
+
+      const result = await comicService.getComics(
+        limit,
+        skip,
+        {
+          search,
+          genre,
+          publishType,
+          status,
+          tags,
+          sortBy,
+          sortOrder,
+        }
+      );
+
+      return ResponseHandler(res, 200, "All comics fetched", result);
     } catch (err: any) {
       ErrorHandler(res, err.message, 400);
     }
