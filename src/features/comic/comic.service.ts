@@ -1,6 +1,7 @@
 import mongoose, { FilterQuery, SortOrder } from "mongoose";
 import CloudinaryService from "../../lib/claudinary";
 import { comicRepository } from "./comic.repository";
+import fs from "fs";
 import {
   ComicFilters,
   IComic,
@@ -93,16 +94,20 @@ class ComicService {
     }
 
     let coverUrl = data.coverImage;
+    let coverCid;
     if (filePath) {
       const upload = await PinataService.uploadFile(filePath);
       // const upload = await CloudinaryService.uploadSingleImage(filePath);
       coverUrl = upload.url;
+      coverCid = upload.upload.cid;
+
       // coverUrl = upload.secure_url;
     }
 
     const payload: any = {
       ...rest,
       coverImage: coverUrl,
+      coverImageCid: coverCid,
       publishType: normalizedPublishType,
       creatorId,
       genre: this.normalizeArrayField(data.genre),
@@ -153,16 +158,23 @@ class ComicService {
 
     try {
       let coverUrl = coverImage;
-      console.log({ file });
+      let coverCid: string | undefined;
+
       if (file?.path) {
-        const uploads = await PinataService.uploadMultipleFiles([file.path]);
-        coverUrl = uploads[0].url;
+        const uploadedMap = await PinataService.uploadAndMap(
+          [file.path],
+          creatorId.toString()
+        );
+        const uploaded = uploadedMap[file.path];
+        coverUrl = uploaded?.url || coverImage;
+        coverCid = uploaded?.cid;
       }
 
       const comicDoc = await comicRepository.createWithSession(
         {
           ...rest,
           coverImage: coverUrl,
+          coverImageCid: coverCid,
           publishType: normalizedPublishType,
           creatorId,
           genre: this.normalizeArrayField(data.genre),
@@ -189,7 +201,7 @@ class ComicService {
 
       let totalPages = 0;
       const chapterIds: mongoose.Types.ObjectId[] = [];
-
+      console.log({ chapters });
       for (const chapter of chapters || []) {
         const chapterDoc = await chapterRepository.createWithSession(
           {
@@ -201,39 +213,42 @@ class ComicService {
         );
 
         const imageFilePaths: string[] = [];
-        const pageMap: { [filePath: string]: any } = {};
 
         for (const page of chapter.pages || []) {
           if (page.contentType === PageContentType.IMAGE && page.imageUrl) {
-            imageFilePaths.push(page.imageUrl);
-            pageMap[page.imageUrl] = page;
+            if (fs.existsSync(page.imageUrl))
+              imageFilePaths.push(page.imageUrl);
+            else console.warn(`⚠️ Skipping non-local file: ${page.imageUrl}`);
           }
         }
-
-        const uploadedFiles =
-          imageFilePaths.length > 0
-            ? await PinataService.uploadMultipleFiles(imageFilePaths, true)
-            : [];
-
-        const uploadedUrlMap = uploadedFiles.reduce((acc, item, index) => {
-          acc[imageFilePaths[index]] = item.url;
-          return acc;
-        }, {} as Record<string, string>);
+        const uploadedMap = await PinataService.uploadAndMap(
+          imageFilePaths,
+          creatorId.toString()
+        );
 
         const pageIds: mongoose.Types.ObjectId[] = [];
 
         for (const page of chapter.pages || []) {
-          const pageImageUrl =
-            page.contentType === PageContentType.IMAGE && page.imageUrl
-              ? uploadedUrlMap[page.imageUrl] || page.imageUrl
-              : page.imageUrl;
+          let imageUrl = page.imageUrl;
+          let imageCid: string | undefined;
 
+          if (page.contentType === PageContentType.IMAGE && page.imageUrl) {
+            const upload = uploadedMap[page.imageUrl];
+            console.log({ upload });
+            if (upload) {
+              imageUrl = upload.url;
+              imageCid = upload.cid;
+            }
+          }
+          console.log({ imageCid });
           const pageDoc = await pageRepository.createWithSession(
             {
               chapterId: chapterDoc._id,
               pageNumber: page.pageNumber,
               contentType: page.contentType,
-              imageUrl: pageImageUrl,
+              imageUrl,
+              imageCid,
+              // imageCid,
               textContent: page.textContent,
               designTemplate: page.designTemplate,
             },
@@ -263,127 +278,6 @@ class ComicService {
       throw err;
     }
   }
-
-  // async createFullComic(data: TComicCreateInput, file?: Express.Multer.File) {
-  //   const {
-  //     creatorId,
-  //     chapters,
-  //     nftDetails,
-  //     coverImage,
-  //     publishType,
-  //     ...rest
-  //   } = data;
-
-  //   const normalizedPublishType = this.normalizePublishType(publishType);
-  //   if (normalizedPublishType === PublishType.NFT && !nftDetails?.price) {
-  //     throw new Error("Price is required for NFT comics");
-  //   }
-
-  //   const session = await comicRepository.startTransaction();
-
-  //   try {
-  //     let coverUrl = coverImage;
-  //     console.log({ file });
-  //     if (file?.path) {
-  //       // const upload = await CloudinaryService.uploadSingleImage(file.path);
-  //       // coverUrl = upload.secure_url;
-  //       const upload = await PinataService.uploadFile(file.path);
-  //       // const upload = await CloudinaryService.uploadSingleImage(filePath);
-  //       coverUrl = upload.url;
-  //     }
-
-  //     const comicDoc = await comicRepository.createWithSession(
-  //       {
-  //         ...rest,
-  //         coverImage: coverUrl,
-  //         publishType: normalizedPublishType,
-  //         creatorId,
-  //         genre: this.normalizeArrayField(data.genre),
-  //         tags: this.normalizeArrayField(data.tags),
-  //       },
-  //       session
-  //     );
-
-  //     if (normalizedPublishType === PublishType.NFT) {
-  //       if (!nftDetails?.price) {
-  //         throw new Error("Price is required for NFT comics");
-  //       }
-
-  //       const nft = await nftService.create({
-  //         ...nftDetails,
-  //         comicId: comicDoc._id,
-  //         mintStatus: MintStatus.PENDING,
-  //         price: nftDetails?.price,
-  //       });
-
-  //       comicDoc.nftId = nft._id;
-  //       await comicDoc.save();
-  //     }
-
-  //     let totalPages = 0;
-  //     const chapterIds: mongoose.Types.ObjectId[] = [];
-
-  //     for (const chapter of chapters || []) {
-  //       const chapterDoc = await chapterRepository.createWithSession(
-  //         {
-  //           comicId: comicDoc._id,
-  //           chapterNumber: chapter.chapterNumber,
-  //           title: chapter.title,
-  //         },
-  //         session
-  //       );
-
-  //       const pageIds: mongoose.Types.ObjectId[] = [];
-
-  //       for (const page of chapter.pages || []) {
-  //         let pageImageUrl = page.imageUrl;
-
-  //         if (page.contentType === PageContentType.IMAGE && page.imageUrl) {
-  //           // const upload = await CloudinaryService.uploadSingleImage(
-  //           //   page.imageUrl
-  //           // );
-  //           // pageImageUrl = upload.secure_url;
-  //           const upload = await PinataService.uploadFile(page.imageUrl);
-  //           // const upload = await CloudinaryService.uploadSingleImage(filePath);
-  //           // coverUrl = upload.url;
-  //           pageImageUrl = upload.url;
-  //         }
-
-  //         const pageDoc = await pageRepository.createWithSession(
-  //           {
-  //             chapterId: chapterDoc._id,
-  //             pageNumber: page.pageNumber,
-  //             contentType: page.contentType,
-  //             imageUrl: pageImageUrl,
-  //             textContent: page.textContent,
-  //             designTemplate: page.designTemplate,
-  //           },
-  //           session
-  //         );
-
-  //         pageIds.push(pageDoc._id);
-  //         totalPages++;
-  //       }
-
-  //       chapterDoc.pages = pageIds as any;
-  //       await chapterRepository.saveWithSession(chapterDoc, session);
-  //       chapterIds.push(chapterDoc._id);
-  //     }
-
-  //     comicDoc.chapters = chapterIds as any;
-  //     comicDoc.totalPages = totalPages;
-  //     await comicRepository.saveWithSession(comicDoc, session);
-
-  //     await session.commitTransaction();
-  //     session.endSession();
-
-  //     return comicDoc;
-  //   } catch (err) {
-  //     await session.abortTransaction();
-  //     session.endSession();
-  //     throw err;
-  //   }
-  // }
 
   async getComicsByUser(
     userId: string,
@@ -477,13 +371,9 @@ class ComicService {
     };
   }
   async updateCover(id: string, filePath?: string) {
-    if (!filePath) return comicRepository.findById(id); // nothing to update
+    if (!filePath) return comicRepository.findById(id);
     const upload = await PinataService.uploadFile(filePath);
-    // const upload = await CloudinaryService.uploadSingleImage(filePath);
-    // coverUrl = upload.url;
-    // pageImageUrl = upload.url;
 
-    // const upload = await CloudinaryService.uploadSingleImage(filePath);
     return comicRepository.updateById(id, { coverImage: upload.url });
     // return comicRepository.updateById(id, { coverImage: upload.secure_url });
   }

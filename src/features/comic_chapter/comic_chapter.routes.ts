@@ -75,6 +75,7 @@ const router = Router();
  *       400:
  *         description: Bad request
  *
+ * /api/comic_chapter/all:
  *   get:
  *     summary: Get all comic chapters
  *     tags: [ComicChapters]
@@ -191,7 +192,7 @@ router.get("/", (req, res) => {
   res.send("comic chapter home");
 });
 
-router.get("/", chapterController.getAll);
+router.get("/all", chapterController.getAll);
 router.get("/comic/:comicId", chapterController.getByComic);
 router.get("/:id", chapterController.getOne);
 

@@ -239,6 +239,22 @@ class Repository<T extends Document> implements IRepository<T> {
       throw this.handleError(error);
     }
   }
+  async updateWithSession(
+    id: string,
+    update: UpdateQuery<T>,
+    session: ClientSession
+  ): Promise<T | null> {
+    this.validateObjectId(id);
+    try {
+      return await this._model.findByIdAndUpdate(id, update, {
+        new: true,
+        runValidators: true,
+        session,
+      });
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
 
   private applyPopulate(
     queryBuilder: any,

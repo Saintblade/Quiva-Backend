@@ -1,40 +1,32 @@
 import { Request, Response } from "express";
 import { pageService } from "./comic_page.service";
-import { ErrorHandler } from "../../error/ResponseHandler";
-import CloudinaryService from "../../lib/claudinary";
-import { PageContentType } from "./comic_page.type";
+import { ErrorHandler, ResponseHandler } from "../../error/ResponseHandler";
 import mongoose from "mongoose";
 
 export const pageController = {
   async create(req: Request, res: Response) {
     try {
       const {
-        // chapterId,
         chapterId,
         pageNumber,
         contentType,
         textContent,
         designTemplate,
       } = req.body;
-      let imageUrl: string | undefined = undefined;
+      console.log({ req: req.body });
+      const chapter_id = new mongoose.Types.ObjectId(chapterId as string);
+      const file = req.file ? req.file.path : undefined;
 
-      if (contentType === "image" && req.file) {
-        const uploadResult = await CloudinaryService.uploadSingleImage(
-          req.file.path
-        );
-        imageUrl = uploadResult.secure_url;
-      }
-
-      const page = await pageService.createPage({
-        chapterId,
+      const page = await pageService.createSinglePage({
+        chapterId: chapter_id,
         pageNumber,
         contentType,
-        imageUrl,
         textContent,
         designTemplate,
+        filePath: file,
       });
 
-      res.status(201).json(page);
+      return ResponseHandler(res, 201, "Page created successfully", { page });
     } catch (err: any) {
       ErrorHandler(res, err.message, 400);
     }
@@ -44,29 +36,22 @@ export const pageController = {
     try {
       const chapterId = req.params.chapterId;
       const files = req.files as Express.Multer.File[];
-      const chapter_id = new mongoose.Types.ObjectId(chapterId);
+
       if (!files || files.length === 0) {
-        throw new Error("No files uploaded");
+        return ErrorHandler(res, "No files uploaded", 400);
       }
 
-      const pages = [];
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        const uploadResult = await CloudinaryService.uploadSingleImage(
-          file.path
-        );
+      const chapter_id = new mongoose.Types.ObjectId(chapterId);
+      const filePaths = files.map((f) => f.path);
 
-        const page = await pageService.createPage({
-          chapterId: chapter_id,
-          pageNumber: i + 1,
-          contentType: PageContentType.IMAGE,
-          imageUrl: uploadResult.secure_url,
-        });
+      const pages = await pageService.createMultiplePages(
+        chapter_id.toString(),
+        filePaths
+      );
 
-        pages.push(page);
-      }
-
-      res.status(201).json(pages);
+      return ResponseHandler(res, 201, "Pages uploaded successfully", {
+        pages,
+      });
     } catch (err: any) {
       ErrorHandler(res, err.message, 400);
     }
@@ -75,7 +60,7 @@ export const pageController = {
   async getOne(req: Request, res: Response) {
     try {
       const page = await pageService.getPageById(req.params.id);
-      if (!page) return res.status(404).json({ message: "Page not found" });
+      if (!page) return ErrorHandler(res, "Page not found", 404);
       res.json(page);
     } catch (err: any) {
       ErrorHandler(res, err.message, 400);
@@ -94,23 +79,15 @@ export const pageController = {
   async update(req: Request, res: Response) {
     try {
       const { contentType, textContent, designTemplate } = req.body;
-      let imageUrl: string | undefined;
+      const file = req.file ? req.file.path : undefined;
 
-      if (contentType === "image" && req.file) {
-        const uploadResult = await CloudinaryService.uploadSingleImage(
-          req.file.path
-        );
-        imageUrl = uploadResult.secure_url;
-      }
+      const page = await pageService.updatePageWithUpload(
+        req.params.id,
+        { contentType, textContent, designTemplate },
+        file
+      );
 
-      const page = await pageService.updatePage(req.params.id, {
-        contentType,
-        textContent,
-        designTemplate,
-        imageUrl,
-      });
-
-      res.json(page);
+      return ResponseHandler(res, 200, "Page updated successfully", { page });
     } catch (err: any) {
       ErrorHandler(res, err.message, 400);
     }
@@ -119,7 +96,7 @@ export const pageController = {
   async delete(req: Request, res: Response) {
     try {
       await pageService.deletePage(req.params.id);
-      res.json({ message: "Page deleted" });
+      return ResponseHandler(res, 200, "Page deleted successfully");
     } catch (err: any) {
       ErrorHandler(res, err.message, 400);
     }

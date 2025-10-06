@@ -1,5 +1,5 @@
 import mongoose, { Document } from "mongoose";
-import { IComicPage } from "../comic_page/comic_page.type";
+import { IComicPage, TComicPageCreate } from "../comic_page/comic_page.type";
 
 export interface IComicChapter {
   comicId: mongoose.Types.ObjectId;
@@ -20,8 +20,8 @@ export type TComicChapterRead = Omit<IComicChapter, "createdAt" | "updatedAt">;
 
 export type TComicChapterCreate = Omit<
   IComicChapter,
-  "createdAt" | "updatedAt" | "pages"
+  "createdAt" | "updatedAt" | "pages" | "_id"
 > & {
-  pages?: mongoose.Types.ObjectId[];
+  pages?: TComicPageCreate[]; // mongoose.Types.ObjectId[];
 };
 export type TComicChapterUpdate = Partial<TComicChapterCreate>;

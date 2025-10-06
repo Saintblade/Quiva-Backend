@@ -22,6 +22,139 @@ export interface PinataUploadResult {
 }
 
 class PinataService {
+  static async createGroup(name: string) {
+    try {
+      const group = await pinata.groups.public.create({ name });
+      console.log(`Group created: ${group.id}`);
+      return group;
+    } catch (error) {
+      console.error("Error creating group:", error);
+      throw error;
+    }
+  }
+  static async uploadToGroup(file: File, groupId: string) {
+    try {
+      const upload = await pinata.upload.public.file(file).group(groupId);
+      console.log(`File uploaded to group ${groupId}`);
+      return upload;
+    } catch (error) {
+      console.error("Error uploading file to group:", error);
+      throw error;
+    }
+  }
+  static async addFilesToGroup(groupId: string, fileIds: string[]) {
+    try {
+      const res = await pinata.groups.public.addFiles({
+        groupId,
+        files: fileIds,
+      });
+      console.log(`Added ${fileIds.length} files to group ${groupId}`);
+      return res;
+    } catch (error) {
+      console.error("Error adding files to group:", error);
+      throw error;
+    }
+  }
+  static async removeFilesFromGroup(groupId: string, fileIds: string[]) {
+    try {
+      const res = await pinata.groups.public.removeFiles({
+        groupId,
+        files: fileIds,
+      });
+      console.log(`Removed ${fileIds.length} files from group ${groupId}`);
+      return res;
+    } catch (error) {
+      console.error("Error removing files from group:", error);
+      throw error;
+    }
+  }
+  static async getGroup(groupId: string) {
+    try {
+      const group = await pinata.groups.public.get({ groupId });
+      console.log(`Fetched group ${groupId}`);
+      return group;
+    } catch (error) {
+      console.error("Error fetching group:", error);
+      throw error;
+    }
+  }
+  static async listGroups(name?: string, limit?: number) {
+    try {
+      let list = pinata.groups.public.list();
+      if (name) list = list.name(name);
+      if (limit) list = list.limit(limit);
+
+      const groups = await list;
+      console.log(`Retrieved ${groups.groups?.length || 0} group(s)`);
+      return groups;
+    } catch (error) {
+      console.error("Error listing groups:", error);
+      throw error;
+    }
+  }
+  static async deleteGroup(groupId: string) {
+    try {
+      const res = await pinata.groups.public.delete({ groupId });
+      console.log(`Deleted group ${groupId}`);
+      return res;
+    } catch (error) {
+      console.error("Error deleting group:", error);
+      throw error;
+    }
+  }
+  static async deleteFiles(fileIds: string[]) {
+    try {
+      if (!fileIds || fileIds.length === 0) {
+        throw new Error("No file IDs provided for deletion");
+      }
+
+      const result = await pinata.files.public.delete(fileIds);
+      console.log(`Deleted ${fileIds.length} file(s)`);
+      return result;
+    } catch (error) {
+      console.error("Error deleting files:", error);
+      throw error;
+    }
+  }
+  static async listFiles(name?: string, limit?: number) {
+    try {
+      const files: any[] = [];
+      let list = pinata.files.public.list();
+      if (name) list = list.name(name);
+      if (limit) list = list.limit(limit);
+
+      for await (const file of list) {
+        files.push(file);
+      }
+
+      console.log(`Found ${files.length} file(s)`);
+      return files;
+    } catch (error) {
+      console.error("Error listing files:", error);
+      throw error;
+    }
+  }
+  static async deleteAllFiles() {
+    try {
+      const files: string[] = [];
+
+      for await (const item of pinata.files.public.list()) {
+        files.push(item.id);
+      }
+
+      if (files.length === 0) {
+        console.log("ℹ️ No files found to delete.");
+        return;
+      }
+
+      const res = await pinata.files.public.delete(files);
+      console.log(`Deleted all (${files.length}) files`);
+      return res;
+    } catch (error) {
+      console.error("Error deleting all files:", error);
+      throw error;
+    }
+  }
   static async uploadFile(
     filePath: string
   ): Promise<{ upload: PinataUploadResult; url: string }> {
@@ -57,7 +190,32 @@ class PinataService {
       throw error;
     }
   }
+  private static async ensureGroupExists(groupName: string): Promise<string> {
+    try {
+      const groups = [];
+      for await (const g of pinata.groups.public.list().name(groupName)) {
+        groups.push(g);
+      }
 
+      if (groups.length > 0) {
+        return groups[0].id;
+      }
+
+      // Otherwise create it
+      const newGroup = await pinata.groups.public.create({ name: groupName });
+      return newGroup.id;
+    } catch (error: any) {
+      // Handle "409 Conflict" gracefully
+      if (error.statusCode === 409) {
+        const existing = [];
+        for await (const g of pinata.groups.public.list().name(groupName)) {
+          existing.push(g);
+        }
+        if (existing.length > 0) return existing[0].id;
+      }
+      throw error;
+    }
+  }
   static async getUrl(ipfsHash: string): Promise<GetCIDResponse> {
     try {
       const file = await pinata.gateways.public.get(ipfsHash);
@@ -73,47 +231,46 @@ class PinataService {
       const url = await pinata.gateways.public.convert(cid);
       return url;
     } catch (error) {
-      console.error("❌ Error generating public URL:", error);
+      console.error("Error generating public URL:", error);
       throw new Error("Failed to convert CID to gateway URL.");
     }
   }
 
   static async uploadMultipleFiles(
     filePaths: string[],
-    userId?: string,
-    groupId?: string
-  ): Promise<{ upload: PinataUploadResult; url: string }[]> {
-    try {
-      let group = null;
-      if (!groupId && userId) {
-        const groupResponse = await pinata.groups.public.create({
-          name: `user-${userId}-uploads`,
-        });
-        group = groupResponse;
-      }
+    userId?: string
+  ): Promise<{ cid: string; url: string; groupId?: string }[]> {
+    const results: { cid: string; url: string; groupId?: string }[] = [];
 
-      const results = [];
+    let groupId: string | undefined;
+    if (userId)
+      groupId = await this.ensureGroupExists(`user-${userId}-uploads`);
 
-      for (const filePath of filePaths) {
-        const fileBuffer = fs.readFileSync(filePath);
-        const fileName = path.basename(filePath);
-        const mimeType = this.getMimeType(filePath);
-        const file = new File([fileBuffer], fileName, { type: mimeType });
+    for (const filePath of filePaths) {
+      if (!fs.existsSync(filePath)) continue;
 
-        const upload = await pinata.upload.public
-          .file(file)
-          .group(group?.id || groupId);
-        const url = await this.getPublicUrl(upload.cid);
+      const buffer = fs.readFileSync(filePath);
+      const fileName = path.basename(filePath);
+      const mimeType = this.getMimeType(filePath);
 
-        results.push({ upload, url });
-        fs.unlinkSync(filePath);
-      }
+      const file = new File([buffer], fileName, { type: mimeType });
 
-      return results;
-    } catch (error) {
-      console.error("Error uploading multiple files:", error);
-      throw error;
+      const upload = groupId
+        ? await pinata.upload.public.file(file).group(groupId)
+        : await pinata.upload.public.file(file);
+
+      const url = await pinata.gateways.public.convert(upload.cid);
+      results.push({ cid: upload.cid, url, groupId });
+
+      fs.unlinkSync(filePath);
     }
+
+    console.log(
+      `✅ Uploaded ${results.length} file(s)${
+        userId ? ` to group "${userId}"` : ""
+      }`
+    );
+    return results;
   }
 
   static async remove(ipfsHash: string): Promise<void> {
@@ -246,6 +403,18 @@ class PinataService {
     };
 
     return mimeToExt[mimeType] || ".bin";
+  }
+  static async uploadAndMap(
+    filePaths: string[],
+    userId?: string
+  ): Promise<Record<string, { url: string; cid: string }>> {
+    if (!filePaths.length) return {};
+
+    const uploads = await this.uploadMultipleFiles(filePaths, userId);
+    return uploads.reduce((acc, item, index) => {
+      acc[filePaths[index]] = { url: item.url, cid: item.cid };
+      return acc;
+    }, {} as Record<string, { url: string; cid: string }>);
   }
 }
 
