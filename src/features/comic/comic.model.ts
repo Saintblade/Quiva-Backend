@@ -9,6 +9,7 @@ const comicSchema = new Schema<IComicDocument>(
     title: { type: String, required: true, trim: true, maxlength: 200 },
     description: { type: String, required: true, maxlength: 1000 },
     coverImage: { type: String, default: DEFAULT_COVER_IMAGE },
+    coverImageCid: { type: String },
     genre: { type: [String], required: true },
     tags: [String],
     chapters: [{ type: Schema.Types.ObjectId, ref: "ComicChapter" }],

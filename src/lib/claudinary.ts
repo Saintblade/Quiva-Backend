@@ -11,15 +11,23 @@ cloudinary.config({
 class CloudinaryService {
   static async uploadSingleImage(filePath: string): Promise<UploadApiResponse> {
     try {
+      if (!fs.existsSync(filePath))
+        throw new Error(`File not found: ${filePath}`);
+      const fileSize = fs.statSync(filePath).size;
+      if (fileSize > 10 * 1024 * 1024)
+        throw new Error("File size exceeds 10MB limit");
       const result = await cloudinary.uploader.upload(filePath, {
         resource_type: "auto",
+        // resource_type: "image",
+        // timeout: 120000,
+        // folder: "uploads",
       });
       fs.unlinkSync(filePath);
 
       console.log(`✅ Uploaded: ${result.secure_url}`);
       return result;
     } catch (error) {
-      console.error("❌ Error uploading image:", error);
+      console.error(" Error uploading image:", error);
       throw error;
     }
   }

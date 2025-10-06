@@ -11,6 +11,7 @@ export interface IComicPage {
   pageNumber: number;
   contentType: PageContentType;
   imageUrl?: string;
+  imageCid?: string;
   textContent?: string;
   designTemplate?: string;
   createdAt: Date;
@@ -24,6 +25,9 @@ export type TComicPageID = IComicPageDocument["_id"];
 
 export type TComicPageRead = Omit<IComicPage, "createdAt">;
 
-export type TComicPageCreate = Omit<IComicPage, "createdAt">;
+export type TComicPageCreate = Omit<
+  IComicPage,
+  "createdAt" | "updatedAt" | "_id"
+>;
 
 export type TComicPageUpdate = Partial<TComicPageCreate>;

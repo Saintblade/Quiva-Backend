@@ -11,9 +11,28 @@ import { ComicStatus, PublishType } from "./../features/comic/comic.type";
 import { PageContentType } from "../features/comic_page/comic_page.type";
 import { MintStatus } from "../features/nft/nft.type";
 
+
+
+
 async function seed() {
   try {
     await connectDB();
+
+    // const comics = await ComicModel.find({});
+    // for (const comic of comics) {
+    //   const newGenre = (comic.genre || [])
+    //     .flatMap((g: string) => g.split(","))
+    //     .map((v: string) => v.trim())
+    //     .filter(Boolean);
+    //   const newTags = (comic.tags || [])
+    //     .flatMap((t: string) => t.split(","))
+    //     .map((v: string) => v.trim())
+    //     .filter(Boolean);
+    //   comic.genre = newGenre;
+    //   comic.tags = newTags;
+    //   await comic.save();
+    // }
+    // console.log("Migration completed");
 
     await UserModel.deleteMany({});
     await ComicModel.deleteMany({});
@@ -31,7 +50,7 @@ async function seed() {
         verified: true,
       },
     });
-    console.log("✅ Seeded user:", user.walletAddress);
+    console.log("Seeded user:", user.walletAddress);
 
     const coverImage = "https://avatar.iran.liara.run/public";
 
@@ -88,7 +107,8 @@ async function seed() {
           contentType:
             pg % 2 === 0 ? PageContentType.TEXT : PageContentType.IMAGE,
           imageUrl: pg % 2 === 0 ? undefined : coverImage,
-          textContent: pg % 2 === 0 ? `Text my head  content for page ${pg}` : undefined,
+          textContent:
+            pg % 2 === 0 ? `Text my head  content for page ${pg}` : undefined,
         });
         pages.push(page._id);
       }
@@ -110,3 +130,4 @@ async function seed() {
 }
 
 seed();
+// migrateComics();

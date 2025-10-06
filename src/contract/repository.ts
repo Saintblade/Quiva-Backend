@@ -6,6 +6,7 @@ import {
   isValidObjectId,
   PipelineStage,
   ClientSession,
+  SortOrder,
 } from "mongoose";
 import { IRepository } from "./IRepository";
 
@@ -38,13 +39,14 @@ class Repository<T extends Document> implements IRepository<T> {
     query?: FilterQuery<T>,
     populateFields?: PopulateField | PopulateField[],
     limit = 20,
-    skip = 0
+    skip = 0,
+    sort: { [x: string]: SortOrder } = { createdAt: -1 }
   ): Promise<T[]> {
     try {
       const fieldsToSelect = this.formatSelectFields(selectField);
       let queryBuilder = this._model
         .find(query || {})
-        .sort({ createdAt: -1 })
+        .sort(sort)
         .select(fieldsToSelect)
         .limit(limit)
         .skip(skip);
@@ -233,6 +235,22 @@ class Repository<T extends Document> implements IRepository<T> {
   async saveWithSession(doc: T, session: ClientSession): Promise<T> {
     try {
       return await doc.save({ session });
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
+  async updateWithSession(
+    id: string,
+    update: UpdateQuery<T>,
+    session: ClientSession
+  ): Promise<T | null> {
+    this.validateObjectId(id);
+    try {
+      return await this._model.findByIdAndUpdate(id, update, {
+        new: true,
+        runValidators: true,
+        session,
+      });
     } catch (error) {
       throw this.handleError(error);
     }

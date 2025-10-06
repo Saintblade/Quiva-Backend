@@ -3,63 +3,30 @@ import { chapterService } from "./comic_chapter.service";
 import { ErrorHandler, ResponseHandler } from "../../error/ResponseHandler";
 import CloudinaryService from "../../lib/claudinary";
 import { pageService } from "../comic_page/comic_page.service";
-import { Types, ObjectId } from "mongoose";
+import mongoose, { Types, ObjectId } from "mongoose";
 import { PageContentType } from "../comic_page/comic_page.type";
+import { AuthRequest } from "../../middleware/auth";
 export const chapterController = {
-  async create(req: Request, res: Response) {
+  async create(req: AuthRequest, res: Response) {
     try {
+      if (!req._id) return ErrorHandler(res, "Unauthorized", 401);
+
+      const creatorId = new mongoose.Types.ObjectId(req._id).toString();
       const { comicId, chapterNumber, title, pages } = req.body;
-      const chapter = await chapterService.createChapter({
-        comicId,
-        chapterNumber,
-        title,
-      });
-
-      const pageIds: Types.ObjectId[] = [];
       const uploadedFiles = (req.files as Express.Multer.File[]) || [];
-
-      if (pages && pages.length > 0) {
-        console.log({ pages });
-        for (let i = 0; i < pages.length; i++) {
-          const pageData = JSON.parse(pages[i]);
-          console.log({ pageData });
-          let imageUrl = pageData.imageUrl;
-
-          if (
-            pageData.contentType === PageContentType.IMAGE &&
-            uploadedFiles[i]
-          ) {
-            const uploadResult = await CloudinaryService.uploadSingleImage(
-              uploadedFiles[i].path
-            );
-            imageUrl = uploadResult.secure_url;
-          }
-
-          const pageDoc = await pageService.createPage({
-            chapterId: chapter._id,
-            pageNumber: pageData.pageNumber,
-            contentType: pageData.contentType,
-            imageUrl,
-            textContent: pageData.textContent,
-            designTemplate: pageData.designTemplate,
-          });
-
-          pageIds.push(pageDoc._id);
-        }
-
-        await chapterService.updateChapter(chapter._id.toString(), {
-          pages: pageIds,
-        });
-      }
-
-      const fullChapter = await chapterService.getChapterById(
-        chapter._id.toString()
+      const pageData = Array.isArray(pages) ? pages : JSON.parse(pages);
+      const filePaths: string[] = uploadedFiles.map((f) => f.path);
+      const chapter = await chapterService.createChapter(
+        { comicId, chapterNumber, title, pages: pageData },
+        creatorId,
+        filePaths
       );
+
       return ResponseHandler(res, 201, "Comic Chapter Created Successfully", {
-        chapter: fullChapter,
+        chapter,
       });
     } catch (err: any) {
-      ErrorHandler(res, err.message, 400);
+      ErrorHandler(res, err.message || "Failed to create chapter", 400);
     }
   },
   async getAll(req: Request, res: Response) {
@@ -69,7 +36,6 @@ export const chapterController = {
         Number(limit),
         Number(skip)
       );
-      res.json(chapters);
       ResponseHandler(res, 200, "All Comic Chatper ", {
         chapters,
       });
@@ -110,7 +76,6 @@ export const chapterController = {
       return ResponseHandler(res, 200, "Comic Chatper Update Successfull ", {
         chapter,
       });
-      res.json(chapter);
     } catch (err: any) {
       ErrorHandler(res, err.message, 400);
     }

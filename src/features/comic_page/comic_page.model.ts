@@ -18,6 +18,7 @@ const comicPageSchema = new Schema<IComicPageDocument>(
       default: PageContentType.IMAGE,
     },
     imageUrl: { type: String },
+    imageCid: { type: String },
     textContent: { type: String },
     designTemplate: { type: String },
   },

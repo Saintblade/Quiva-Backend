@@ -18,6 +18,7 @@ export interface IComic {
   title: string;
   description: string;
   coverImage?: string;
+  coverImageCid?: string;
   genre: string[];
   tags?: string[];
   chapters: mongoose.Types.ObjectId[];
@@ -71,6 +72,28 @@ export type NFTComicType = {
   status?: ComicStatus;
 };
 
+export interface ComicFilters {
+  search?: string;
+  genre?: string | string[];
+  publishType?: PublishType | string;
+  status?: string;
+  tags?: string | string[];
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+  creatorId?: string;
+}
+
+export interface PaginationResult<T> {
+  data: T[];
+  pagination: {
+    total: number;
+    limit: number;
+    skip: number;
+    hasMore: boolean;
+    currentPage: number;
+    totalPages: number;
+  };
+}
 export type TComicCreate = FreeComicType | NFTComicType;
 
 export type TComicCreateInput = TComicCreate & {

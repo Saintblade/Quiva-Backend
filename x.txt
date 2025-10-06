@@ -1,67 +1,459 @@
-import express from 'express';
-import fs from 'fs';
-import path from 'path';
+yes i think we will use pinata for the comics but 
+how do you think we can aachieve that so we use 
+import mongoose, { Model, Schema } from "mongoose";
+import { IComicDocument, ComicStatus, PublishType } from "./comic.type";
 
-const app = express();
-const routesPath = path.join(__dirname, 'routes');
+const DEFAULT_COVER_IMAGE = "https://avatar.iran.liara.run/public";
 
-fs.readdirSync(routesPath).forEach((file) => {
-  if (file === 'index.ts' || file === 'index.js') return; // skip index file
-  const route = require(path.join(routesPath, file)).default;
-  const routeName = file.replace(/Routes?\.(ts|js)/, '');
-  app.use(`/${routeName}`, route);
+const comicSchema = new Schema<IComicDocument>(
+  {
+    creatorId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    title: { type: String, required: true, trim: true, maxlength: 200 },
+    description: { type: String, required: true, maxlength: 1000 },
+    coverImage: { type: String, default: DEFAULT_COVER_IMAGE },
+    genre: { type: [String], required: true },
+    tags: [String],
+    chapters: [{ type: Schema.Types.ObjectId, ref: "ComicChapter" }],
+    totalPages: { type: Number, default: 0 },
+    status: {
+      type: String,
+      enum: Object.values(ComicStatus),
+      default: ComicStatus.DRAFT,
+    },
+    publishType: { type: String, enum: Object.values(PublishType) },
+    // price: Number,
+    nftId: { type: Schema.Types.ObjectId, ref: "NFT" },
+    views: { type: Number, default: 0 },
+    likes: { type: Number, default: 0 },
+    publishedAt: Date,
+  },
+  { timestamps: true }
+);
+
+const ComicModel: Model<IComicDocument> = mongoose.model<IComicDocument>(
+  "Comic",
+  comicSchema
+);
+export default ComicModel;
+
+
+import mongoose from "mongoose";
+import { IComicChapter } from "../comic_chapter/comic_chapter.type";
+import { IComicPage } from "../comic_page/comic_page.type";
+import { TNftCreate } from "../nft/nft.type";
+
+export enum ComicStatus {
+  DRAFT = "draft",
+  PUBLISHED = "published",
+}
+
+export enum PublishType {
+  FREE = "free",
+  NFT = "nft",
+}
+
+export interface IComic {
+  creatorId: mongoose.Types.ObjectId;
+  title: string;
+  description: string;
+  coverImage?: string;
+  genre: string[];
+  tags?: string[];
+  chapters: mongoose.Types.ObjectId[];
+  totalPages: number;
+  status: ComicStatus;
+  publishType?: PublishType;
+  nftId: mongoose.Types.ObjectId;
+  views: number;
+  likes: number;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt?: Date;
+}
+
+export interface IComicDocument extends IComic, mongoose.Document {
+  _id: mongoose.Types.ObjectId;
+}
+
+export type TComicID = IComicDocument["_id"];
+export type TComicRead = Omit<IComic, "createdAt" | "updatedAt">;
+
+type ComicChapterInput = Omit<
+  IComicChapter,
+  "comicId" | "pages" | "createdAt" | "updatedAt"
+> & {
+  pages?: Array<Omit<IComicPage, "chapterId" | "createdAt" | "updatedAt">>;
+};
+
+export type FreeComicType = {
+  title: string;
+  description: string;
+  coverImage?: string;
+  genre: string[];
+  tags?: string[];
+  chapters?: ComicChapterInput[];
+  publishType: PublishType.FREE;
+  price?: never;
+  nftDetails?: never;
+  status?: ComicStatus;
+};
+
+export type NFTComicType = {
+  title: string;
+  description: string;
+  coverImage?: string;
+  genre: string[];
+  tags?: string[];
+  chapters?: ComicChapterInput[];
+  publishType: PublishType.NFT;
+  nftDetails: TNftCreate & { price: number };
+  status?: ComicStatus;
+};
+
+export type TComicCreate = FreeComicType | NFTComicType;
+
+export type TComicCreateInput = TComicCreate & {
+  creatorId: mongoose.Types.ObjectId;
+};
+
+export type TComicUpdate = Partial<TComicCreate>;
+
+
+
+import mongoose, { Schema, Model } from "mongoose";
+import { IComicChapterDocument } from "./comic_chapter.type";
+
+const comicChapterSchema = new Schema<IComicChapterDocument>(
+  {
+    comicId: { type: Schema.Types.ObjectId, ref: "Comic", required: true },
+    chapterNumber: { type: Number, required: true },
+    title: { type: String, required: true },
+    pages: [{ type: Schema.Types.ObjectId, ref: "ComicPage" }],
+  },
+  { timestamps: true }
+);
+
+export const ComicChapterModel: Model<IComicChapterDocument> =
+  mongoose.model<IComicChapterDocument>("ComicChapter", comicChapterSchema);
+
+
+import mongoose, { Document } from "mongoose";
+import { IComicPage } from "../comic_page/comic_page.type";
+
+export interface IComicChapter {
+  comicId: mongoose.Types.ObjectId;
+  chapterNumber: number;
+  title: string;
+  pages?: mongoose.Types.ObjectId[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface IComicChapterDocument extends IComicChapter, Document {
+  _id: mongoose.Types.ObjectId;
+}
+
+export type TComicChapterID = IComicChapterDocument["_id"];
+
+export type TComicChapterRead = Omit<IComicChapter, "createdAt" | "updatedAt">;
+
+export type TComicChapterCreate = Omit<
+  IComicChapter,
+  "createdAt" | "updatedAt" | "pages"
+> & {
+  pages?: mongoose.Types.ObjectId[];
+};
+export type TComicChapterUpdate = Partial<TComicChapterCreate>;
+
+import mongoose, { Schema, Model } from "mongoose";
+import { IComicPageDocument, PageContentType } from "./comic_page.type";
+
+const comicPageSchema = new Schema<IComicPageDocument>(
+  {
+    chapterId: {
+      type: Schema.Types.ObjectId,
+      ref: "ComicChapter",
+      required: true,
+    },
+    pageNumber: {
+      type: Number,
+      required: true,
+    },
+    contentType: {
+      type: String,
+      enum: Object.values(PageContentType),
+      default: PageContentType.IMAGE,
+    },
+    imageUrl: { type: String },
+    textContent: { type: String },
+    designTemplate: { type: String },
+  },
+  { timestamps: true }
+);
+
+export const ComicPageModel: Model<IComicPageDocument> =
+  mongoose.model<IComicPageDocument>("ComicPage", comicPageSchema);
+
+import mongoose, { Document } from "mongoose";
+
+export enum PageContentType {
+  IMAGE = "image",
+  TEXT = "text",
+  MIXED = "mixed",
+}
+
+export interface IComicPage {
+  chapterId: mongoose.Types.ObjectId;
+  pageNumber: number;
+  contentType: PageContentType;
+  imageUrl?: string;
+  textContent?: string;
+  designTemplate?: string;
+  createdAt: Date;
+}
+
+export interface IComicPageDocument extends IComicPage, Document {
+  _id: mongoose.Types.ObjectId;
+}
+
+export type TComicPageID = IComicPageDocument["_id"];
+
+export type TComicPageRead = Omit<IComicPage, "createdAt">;
+
+export type TComicPageCreate = Omit<IComicPage, "createdAt">;
+
+export type TComicPageUpdate = Partial<TComicPageCreate>;
+
+import mongoose, { Schema } from "mongoose";
+import { INFT, INFTDocument, MintStatus } from "./nft.type";
+
+const nftSchema = new mongoose.Schema<INFTDocument>(
+  {
+    comicId: { type: Schema.Types.ObjectId, ref: "Comic", required: true },
+    mintStatus: {
+      type: String,
+      enum: Object.values(MintStatus),
+      default: MintStatus.PENDING,
+    },
+    price: { type: Number, default: 0.01 },
+    tokenId: String,
+    contractAddress: String,
+    maxSupply: Number,
+    currentSupply: { type: Number, default: 0 },
+    royaltyPercentage: { type: Number, default: 10 },
+  },
+  { timestamps: true }
+);
+
+export const NFTModel = mongoose.model<INFTDocument>("NFT", nftSchema);
+
+import mongoose, { Schema, Document } from "mongoose";
+
+export enum MintStatus {
+  PENDING = "pending",
+  MINTED = "minted",
+  FAILED = "failed",
+}
+
+export interface INFT {
+  comicId: mongoose.Types.ObjectId;
+  price: number;
+  mintStatus: MintStatus;
+  tokenId?: string;
+  contractAddress?: string;
+  maxSupply?: number;
+  currentSupply?: number;
+  royaltyPercentage?: number;
+}
+export interface INFTDocument extends INFT, Document {
+  _id: mongoose.Types.ObjectId;
+}
+
+export type TNftID = INFTDocument["_id"];
+
+export type TNftRead = Omit<INFT, "createdAt" | "updatedAt">;
+
+export type TNftCreate = Omit<INFT, "createdAt" | "updatedAt">;
+export type TNftUpdate = Partial<TNftCreate>;
+
+
+
+it only nft we want to be mintable so when we uplaod to pinata we we create and save and return the url to fronted for smart contract to create as nft but if free we only want to save the string.
+so i want you to create pinata class jsut like this 
+
+
+just like this implement all pinata sdk we will need to achieve the goals
+import { v2 as cloudinary, UploadApiResponse } from "cloudinary";
+import fs from "fs";
+import path from "path";
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME as string,
+  api_key: process.env.CLOUDINARY_API_KEY as string,
+  api_secret: process.env.CLOUDINARY_API_SECRET as string,
 });
-import authRoute from './authRoutes';
-import walletRoute from './walletRoutes';
-import productRoute from './productRoutes';
-import orderRoute from './orderRoutes';
-import cartRoute from './cartRoutes';
-import xionRoute from './xionRoutes';
-import categoryRoute from './categoryRoutes';
 
-const routes = [
-  { path: '/auth', handler: authRoute },
-  { path: '/wallet', handler: walletRoute },
-  { path: '/products', handler: productRoute },
-  { path: '/orders', handler: orderRoute },
-  { path: '/cart', handler: cartRoute },
-  { path: '/xion', handler: xionRoute },
-  { path: '/categories', handler: categoryRoute },
-];
+class CloudinaryService {
+  static async uploadSingleImage(filePath: string): Promise<UploadApiResponse> {
+    try {
+      const result = await cloudinary.uploader.upload(filePath, {
+        resource_type: "auto",
+      });
+      fs.unlinkSync(filePath);
 
-export default routes;
-import express from 'express';
-import routes from './routes'; // this is the array of route configs
+      console.log(`✅ Uploaded: ${result.secure_url}`);
+      return result;
+    } catch (error) {
+      console.error("❌ Error uploading image:", error);
+      throw error;
+    }
+  }
+  static async uploadFile(filePath: string): Promise<UploadApiResponse> {
+    try {
+      const fileSize = fs.statSync(filePath).size;
+      const maxSize = 10 * 1024 * 1024; // 10MB
+      if (fileSize > maxSize) {
+        throw new Error("File size exceeds 10MB limit");
+      }
+      const isPdf = filePath.endsWith(".pdf");
+      const resourceType = isPdf ? "raw" : "image";
 
-const app = express();
+      const result = await cloudinary.uploader.upload(filePath, {
+        resource_type: resourceType,
+      });
 
-// Map through the routes array and register each route
-routes.map(({ path, handler }) => {
-  app.use(path, handler);
-});
+      fs.unlinkSync(filePath);
+      console.log(`✅ Uploaded: ${result.secure_url}`);
+      return result;
+    } catch (error) {
+      console.error("❌ Error uploading file:", error);
+      throw error;
+    }
+  }
 
-// Or equivalently, using forEach (more semantically appropriate for side effects):
-// routes.forEach(({ path, handler }) => app.use(path, handler));
-import express from 'express';
-import {
-  authRoute,
-  walletRoute,
-  productRoute,
-  orderRoute,
-  cartRoute,
-  xionRoute,
-  categoryRoute,
-} from './routes';
+  static async uploadPdfFile(filePath: string): Promise<UploadApiResponse> {
+    try {
+      const result = await cloudinary.uploader.upload(filePath, {
+        resource_type: "auto",
+        format: "pdf",
+        folder: "documents",
+      });
+      fs.unlinkSync(filePath);
+      console.log(`✅ Uploaded: ${result.secure_url}`);
+      console.log({
+        secure_url: result.secure_url,
+        public_id: result.public_id,
+      });
+      return result;
+    } catch (error) {
+      console.error("❌ Error uploading file:", error);
+      throw error;
+    }
+  }
+  static async uploadMultiplePdfFiles(
+    filePaths: string[]
+  ): Promise<UploadApiResponse[]> {
+    try {
+      const uploads = await Promise.all(
+        filePaths.map(async (filePath) => {
+          const fileSize = fs.statSync(filePath).size;
+          const maxSize = 10 * 1024 * 1024; // 10 MB
+          if (fileSize > maxSize) {
+            throw new Error(
+              `File ${path.basename(filePath)} exceeds 10MB limit`
+            );
+          }
 
-const app = express();
+          const result = await cloudinary.uploader.upload(filePath, {
+            resource_type: "auto",
+            format: "pdf",
+            folder: "documents",
+          });
 
-app.use('/auth', authRoute);
-app.use('/wallet', walletRoute);
-app.use('/products', productRoute);
-app.use('/orders', orderRoute);
-app.use('/cart', cartRoute);
-app.use('/xion', xionRoute);
-app.use('/categories', categoryRoute);
+          fs.unlinkSync(filePath);
+          return result;
+        })
+      );
 
-// ...rest of your server setup
-routes.forEach(({ path, handler }) => app.use(path, handler));
+      return uploads;
+    } catch (error) {
+      console.error("❌ Error uploading multiple PDFs:", error);
+      throw error;
+    }
+  }
+
+  static async uploadMultipleImages(
+    filePaths: string[]
+  ): Promise<UploadApiResponse[]> {
+    try {
+      const maxSize = 10 * 1024 * 1024;
+      const uploads: UploadApiResponse[] = [];
+
+      for (const filePath of filePaths) {
+        const absolutePath = path.resolve(filePath);
+
+        if (!fs.existsSync(absolutePath)) {
+          console.warn(`⚠️ File not found: ${absolutePath}`);
+          continue;
+        }
+
+        let fileSize;
+        try {
+          fileSize = fs.statSync(absolutePath).size;
+        } catch (err) {
+          if (err instanceof Error)
+            console.warn(`❌ Can't stat file ${absolutePath}:`, err.message);
+          continue;
+        }
+
+        if (fileSize > maxSize) {
+          console.warn(`❌ File too large: ${path.basename(absolutePath)}`);
+          continue;
+        }
+
+        const result = await cloudinary.uploader.upload(absolutePath, {
+          resource_type: "image",
+          // folder: "images",
+        });
+
+        fs.unlinkSync(absolutePath);
+        console.log(`✅ Uploaded: ${result.secure_url}`);
+        uploads.push(result);
+      }
+
+      return uploads;
+    } catch (error) {
+      console.error("❌ Error uploading multiple images:", error);
+      throw error;
+    }
+  }
+
+  static async removeSingleImage(publicId: string): Promise<any> {
+    try {
+      const result = await cloudinary.uploader.destroy(publicId);
+      return result;
+    } catch (error) {
+      console.error("❌ Error deleting image:", error);
+      throw new Error("Internal Server Error (Cloudinary)");
+    }
+  }
+
+  static async removeMultipleImages(publicIds: string[]): Promise<any> {
+    try {
+      const result = await cloudinary.api.delete_resources(publicIds);
+      return result;
+    } catch (error) {
+      console.error("❌ Error deleting multiple images:", error);
+      throw new Error("Internal Server Error (Cloudinary)");
+    }
+  }
+  static extractPublicId(imageUrl: string): string | null {
+    const parts = imageUrl.split("/");
+    const fileName = parts.pop()?.split(".")[0];
+    return parts.includes("upload") && fileName
+      ? parts.slice(parts.indexOf("upload") + 1).join("/")
+      : null;
+  }
+}
+
+export default CloudinaryService;

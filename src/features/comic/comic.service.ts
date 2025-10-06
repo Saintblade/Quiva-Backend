@@ -1,7 +1,10 @@
-import mongoose, { FilterQuery } from "mongoose";
+import mongoose, { FilterQuery, SortOrder } from "mongoose";
 import CloudinaryService from "../../lib/claudinary";
 import { comicRepository } from "./comic.repository";
+import fs from "fs";
 import {
+  ComicFilters,
+  IComic,
   IComicDocument,
   PublishType,
   TComicCreate,
@@ -12,35 +15,7 @@ import { pageRepository } from "../comic_page/comic_page.repository";
 import { PageContentType } from "../comic_page/comic_page.type";
 import { nftService } from "../nft/nft.service";
 import { MintStatus } from "../nft/nft.type";
-
-/**
- * Interface for comic filtering options
- */
-interface ComicFilters {
-  search?: string;
-  genre?: string | string[];
-  publishType?: PublishType | string;
-  status?: string;
-  tags?: string | string[];
-  sortBy?: string;
-  sortOrder?: 'asc' | 'desc';
-  creatorId?: string;
-}
-
-/**
- * Standardized pagination result interface
- */
-interface PaginationResult<T> {
-  data: T[];
-  pagination: {
-    total: number;
-    limit: number;
-    skip: number;
-    hasMore: boolean;
-    currentPage: number;
-    totalPages: number;
-  };
-}
+import PinataService from "../../lib/pinata";
 
 class ComicService {
 
@@ -49,88 +24,96 @@ class ComicService {
     const lower = publishType.toLowerCase();
     return lower === "nft" ? PublishType.NFT : PublishType.FREE;
   }
+  private normalizeArrayField(value?: string | string[]): string[] {
+    if (!value) return [];
+    if (Array.isArray(value)) {
+      return value
+        .flatMap((v) => v.split(","))
+        .map((v) => v.trim())
+        .filter(Boolean);
+    }
+    return value
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
+  }
 
-  private buildComicQuery(filters: ComicFilters): FilterQuery<IComicDocument> {
-    const query: FilterQuery<IComicDocument> = {};
+  private buildComicQuery(filters: ComicFilters): Record<string, any> {
+    const orConditions: any[] = [];
 
-    // Search by title or description (case-insensitive regex)
     if (filters.search) {
-      query.$or = [
-        { title: { $regex: filters.search, $options: 'i' } },
-        { description: { $regex: filters.search, $options: 'i' } }
-      ];
+      orConditions.push(
+        { title: { $regex: filters.search, $options: "i" } },
+        { description: { $regex: filters.search, $options: "i" } }
+      );
     }
-
-    // Filter by genre (single or multiple using $in operator)
     if (filters.genre) {
-      const genres = Array.isArray(filters.genre) ? filters.genre : [filters.genre];
-      query.genre = { $in: genres };
+      const genres = this.normalizeArrayField(filters.genre);
+      orConditions.push({
+        genre: { $elemMatch: { $regex: genres.join("|"), $options: "i" } },
+      });
     }
-
-    // Filter by publish type (free or nft)
-    if (filters.publishType) {
-      const normalizedType = this.normalizePublishType(filters.publishType);
-      query.publishType = normalizedType;
-    }
-
-    // Filter by status (draft, published, archived, etc.)
-    if (filters.status) {
-      query.status = filters.status;
-    }
-
-    // Filter by tags (single or multiple using $in operator)
     if (filters.tags) {
-      const tagList = Array.isArray(filters.tags) ? filters.tags : [filters.tags];
-      query.tags = { $in: tagList };
+      const tags = this.normalizeArrayField(filters.tags);
+      orConditions.push({
+        tags: { $elemMatch: { $regex: tags.join("|"), $options: "i" } },
+      });
     }
+    const query: any = {};
+    if (filters.publishType) query.publishType = filters.publishType;
+    if (filters.status) query.status = filters.status;
 
-    // Filter by creator ID
-    if (filters.creatorId) {
-      query.creatorId = new mongoose.Types.ObjectId(filters.creatorId);
-    }
+    if (orConditions.length > 0) query.$or = orConditions;
 
     return query;
   }
 
-  /**
-   * Get sort options for MongoDB query
-   */
-  private getSortOptions(sortBy?: string, sortOrder?: 'asc' | 'desc'): any {
+  private getSortOptions(sortBy?: string, sortOrder?: "asc" | "desc") {
     const validSortFields = [
-      'createdAt', 
-      'updatedAt', 
-      'publishedAt', 
-      'views', 
-      'likes', 
-      'title',
-      'totalPages'
+      "createdAt",
+      "updatedAt",
+      "publishedAt",
+      "views",
+      "likes",
+      "title",
+      "totalPages",
     ];
-    
-    const sortField = validSortFields.includes(sortBy || '') ? sortBy : 'createdAt';
-    const order = sortOrder === 'asc' ? 1 : -1;
-    
+
+    const sortField = validSortFields.includes(sortBy || "")
+      ? sortBy
+      : "createdAt";
+    const order: SortOrder = sortOrder === "asc" ? 1 : -1;
+
     return { [sortField as string]: order };
   }
-
-  /**
-   * Create a new comic with basic information
-   */
   async createComic(data: TComicCreateInput, filePath?: string) {
     const { creatorId, nftDetails, publishType, ...rest } = data;
 
     const normalizedPublishType = this.normalizePublishType(publishType);
+    if (normalizedPublishType === PublishType.NFT && !nftDetails?.price) {
+      throw new Error("Price is required for NFT comics");
+    }
 
     // Upload cover image if provided
     let coverUrl = data.coverImage;
+    let coverCid;
     if (filePath) {
-      const upload = await CloudinaryService.uploadSingleImage(filePath);
-      coverUrl = upload.secure_url;
+      const upload = await PinataService.uploadFile(filePath);
+      // const upload = await CloudinaryService.uploadSingleImage(filePath);
+      coverUrl = upload.url;
+      coverCid = upload.upload.cid;
+
+      // coverUrl = upload.secure_url;
     }
 
     const payload: any = {
       ...rest,
       coverImage: coverUrl,
+      coverImageCid: coverCid,
       publishType: normalizedPublishType,
+      creatorId,
+      genre: this.normalizeArrayField(data.genre),
+      tags: this.normalizeArrayField(data.tags),
     };
 
     // Remove price for free comics
@@ -150,6 +133,7 @@ class ComicService {
         ...nftDetails,
         comicId: comic._id,
         mintStatus: MintStatus.PENDING,
+        price: nftDetails?.price,
       });
 
       comic.nftId = nft._id;
@@ -173,20 +157,38 @@ class ComicService {
     } = data;
 
     const normalizedPublishType = this.normalizePublishType(publishType);
+    if (normalizedPublishType === PublishType.NFT && !nftDetails?.price) {
+      throw new Error("Price is required for NFT comics");
+    }
 
     const session = await comicRepository.startTransaction();
 
     try {
       // Upload cover image
       let coverUrl = coverImage;
+      let coverCid: string | undefined;
+
       if (file?.path) {
-        const upload = await CloudinaryService.uploadSingleImage(file.path);
-        coverUrl = upload.secure_url;
+        const uploadedMap = await PinataService.uploadAndMap(
+          [file.path],
+          creatorId.toString()
+        );
+        const uploaded = uploadedMap[file.path];
+        coverUrl = uploaded?.url || coverImage;
+        coverCid = uploaded?.cid;
       }
 
       // Create comic document
       const comicDoc = await comicRepository.createWithSession(
-        { ...rest, coverImage: coverUrl, publishType: normalizedPublishType },
+        {
+          ...rest,
+          coverImage: coverUrl,
+          coverImageCid: coverCid,
+          publishType: normalizedPublishType,
+          creatorId,
+          genre: this.normalizeArrayField(data.genre),
+          tags: this.normalizeArrayField(data.tags),
+        },
         session
       );
 
@@ -200,6 +202,7 @@ class ComicService {
           ...nftDetails,
           comicId: comicDoc._id,
           mintStatus: MintStatus.PENDING,
+          price: nftDetails.price,
         });
 
         comicDoc.nftId = nft._id;
@@ -208,8 +211,7 @@ class ComicService {
 
       let totalPages = 0;
       const chapterIds: mongoose.Types.ObjectId[] = [];
-
-      // Create chapters and pages
+      console.log({ chapters });
       for (const chapter of chapters || []) {
         const chapterDoc = await chapterRepository.createWithSession(
           {
@@ -220,26 +222,45 @@ class ComicService {
           session
         );
 
+        const imageFilePaths: string[] = [];
+
+        for (const page of chapter.pages || []) {
+          if (page.contentType === PageContentType.IMAGE && page.imageUrl) {
+            if (fs.existsSync(page.imageUrl))
+              imageFilePaths.push(page.imageUrl);
+            else console.warn(`⚠️ Skipping non-local file: ${page.imageUrl}`);
+          }
+        }
+        const uploadedMap = await PinataService.uploadAndMap(
+          imageFilePaths,
+          creatorId.toString()
+        );
+
         const pageIds: mongoose.Types.ObjectId[] = [];
 
         // Create pages for each chapter
         for (const page of chapter.pages || []) {
-          let pageImageUrl = page.imageUrl;
+          let imageUrl = page.imageUrl;
+          let imageCid: string | undefined;
 
           // Upload page image if it's an image type
           if (page.contentType === PageContentType.IMAGE && page.imageUrl) {
-            const upload = await CloudinaryService.uploadSingleImage(
-              page.imageUrl
-            );
-            pageImageUrl = upload.secure_url;
+            const upload = uploadedMap[page.imageUrl];
+            console.log({ upload });
+            if (upload) {
+              imageUrl = upload.url;
+              imageCid = upload.cid;
+            }
           }
-
+          console.log({ imageCid });
           const pageDoc = await pageRepository.createWithSession(
             {
               chapterId: chapterDoc._id,
               pageNumber: page.pageNumber,
               contentType: page.contentType,
-              imageUrl: pageImageUrl,
+              imageUrl,
+              imageCid,
+              // imageCid,
               textContent: page.textContent,
               designTemplate: page.designTemplate,
             },
@@ -272,28 +293,24 @@ class ComicService {
     }
   }
 
-  /**
-   * Get comics by user ID with filters and pagination
-   */
   async getComicsByUser(
-    userId: string, 
-    limit = 20, 
+    userId: string,
+    limit = 20,
     skip = 0,
-    filters: Omit<ComicFilters, 'creatorId'> = {}
-  ): Promise<PaginationResult<IComicDocument>> {
-    // Build query with user ID filter
+    filters: Omit<ComicFilters, "creatorId"> = {}
+  ) {
     const query = this.buildComicQuery({ ...filters, creatorId: userId });
+    console.log({ getComicsByUser_query: JSON.stringify(query) });
+
     const sortOptions = this.getSortOptions(filters.sortBy, filters.sortOrder);
-
-    // Execute query using repository method
-    const comics = await comicRepository.findUserComicsWithSort(
-      query,
-      sortOptions,
+    const comics = await comicRepository.getAll(
+      undefined,
+      { creatorId: userId, ...query },
+      [{ path: "creatorId", select: "username avatar" }],
       limit,
-      skip
+      skip,
+      sortOptions
     );
-
-    // Get total count for pagination
     const total = await comicRepository.count(query);
 
     return {
@@ -304,14 +321,11 @@ class ComicService {
         skip,
         hasMore: skip + comics.length < total,
         currentPage: Math.floor(skip / limit) + 1,
-        totalPages: Math.ceil(total / limit)
-      }
+        totalPages: Math.ceil(total / limit),
+      },
     };
   }
 
-  /**
-   * Get a single comic by ID with full details (chapters, pages, NFT info)
-   */
   async getComicById(id: string) {
     return comicRepository.findById(id, [
       { path: "creatorId", select: "username avatar" },
@@ -329,28 +343,33 @@ class ComicService {
     ]);
   }
 
-  /**
-   * Get all comics with filters, search, sorting, and pagination
-   */
-  async getComics(
-    limit = 20, 
-    skip = 0, 
-    filters: ComicFilters = {}
-  ): Promise<PaginationResult<IComicDocument>> {
-    // Build query from filters
+  async getComics(limit = 20, skip = 0, filters: ComicFilters = {}) {
     const query = this.buildComicQuery(filters);
+    console.log({ getComics_query: JSON.stringify(query) });
     const sortOptions = this.getSortOptions(filters.sortBy, filters.sortOrder);
 
-    // Execute query with sorting and population
-    const comics = await comicRepository.findWithSort(
-      query,
-      sortOptions,
+    const comics = await comicRepository.getAll(
+      undefined,
+      { ...query },
+      [
+        { path: "creatorId", select: "username avatar" },
+        { path: "nftId" },
+        {
+          path: "chapters",
+          select: "title totalPages chapterNumber createdAt",
+          options: { sort: { chapterNumber: 1 } },
+          populate: {
+            path: "pages",
+            select: "pageNumber imageUrl",
+            options: { sort: { pageNumber: 1 } },
+          },
+        },
+      ],
       limit,
       skip,
-      "creatorId"
+      sortOptions
     );
 
-    // Get total count for pagination metadata
     const total = await comicRepository.count(query);
 
     return {
@@ -361,8 +380,8 @@ class ComicService {
         skip,
         hasMore: skip + comics.length < total,
         currentPage: Math.floor(skip / limit) + 1,
-        totalPages: Math.ceil(total / limit)
-      }
+        totalPages: Math.ceil(total / limit),
+      },
     };
   }
 
@@ -371,9 +390,10 @@ class ComicService {
    */
   async updateCover(id: string, filePath?: string) {
     if (!filePath) return comicRepository.findById(id);
-    
-    const upload = await CloudinaryService.uploadSingleImage(filePath);
-    return comicRepository.updateById(id, { coverImage: upload.secure_url });
+    const upload = await PinataService.uploadFile(filePath);
+
+    return comicRepository.updateById(id, { coverImage: upload.url });
+    // return comicRepository.updateById(id, { coverImage: upload.secure_url });
   }
 
   /**
