@@ -50,16 +50,10 @@ const comicSchema = new mongoose_1.Schema({
         enum: Object.values(comic_type_1.ComicStatus),
         default: comic_type_1.ComicStatus.DRAFT,
     },
-    publishType: {
-        type: String,
-        enum: Object.values(comic_type_1.PublishType),
-    },
+    publishType: { type: String, enum: Object.values(comic_type_1.PublishType) },
     price: Number,
     nftDetails: {
-        mintStatus: {
-            type: String,
-            enum: Object.values(comic_type_1.MintStatus),
-        },
+        mintStatus: { type: String, enum: Object.values(comic_type_1.MintStatus) },
         tokenId: String,
         contractAddress: String,
         maxSupply: Number,

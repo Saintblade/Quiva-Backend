@@ -29,6 +29,8 @@ const authLimiter = rateLimit({
  *               email:
  *                 type: string
  *                 example: user@example.com
+ * 
+ *  
  *     responses:
  *       200:
  *         description: OTP sent successfully

@@ -199,22 +199,63 @@ class Repository {
                 : selectField
             : "";
     }
+    createWithSession(entity, session) {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                const created = yield this._model.create([entity], { session });
+                return created[0];
+            }
+            catch (error) {
+                throw this.handleError(error);
+            }
+        });
+    }
+    createManyWithSession(entities, session) {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                return yield this._model.create(entities, { session });
+            }
+            catch (error) {
+                throw this.handleError(error);
+            }
+        });
+    }
+    saveWithSession(doc, session) {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                return yield doc.save({ session });
+            }
+            catch (error) {
+                throw this.handleError(error);
+            }
+        });
+    }
     applyPopulate(queryBuilder, populateFields) {
-        if (populateFields) {
-            if (Array.isArray(populateFields)) {
-                populateFields.forEach((popField) => {
-                    queryBuilder =
-                        typeof popField === "string"
-                            ? queryBuilder.populate(popField)
-                            : queryBuilder.populate({
-                                path: popField.path,
-                                select: popField.select,
-                            });
-                });
+        if (!populateFields)
+            return queryBuilder;
+        const applySinglePopulate = (query, popField) => {
+            if (typeof popField === "string") {
+                return query.populate(popField);
             }
             else {
-                queryBuilder = queryBuilder.populate(populateFields);
+                const { path, select, populate, options } = popField;
+                const populateConfig = { path };
+                if (select)
+                    populateConfig.select = select;
+                if (populate)
+                    populateConfig.populate = populate;
+                if (options)
+                    populateConfig.options = options;
+                return query.populate(populateConfig);
             }
+        };
+        if (Array.isArray(populateFields)) {
+            populateFields.forEach((popField) => {
+                queryBuilder = applySinglePopulate(queryBuilder, popField);
+            });
+        }
+        else {
+            queryBuilder = applySinglePopulate(queryBuilder, populateFields);
         }
         return queryBuilder;
     }

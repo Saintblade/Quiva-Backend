@@ -6,16 +6,12 @@ import swaggerSpec from "./swagger";
 import cors from "cors";
 import connectDB from "./config/db";
 import morgan from "morgan";
-// import authRoutes from "./routes/authRoutes";
-// import userRoutes from "./routes/userRoutes";
-// import creatorRoutes from "./routes/creatorRoutes";
-// import comicRoutes from "./routes/comicRoutes";
-// import waitlistRoutes from "./routes/waitlistRoutes";
 import loadRoutes from "./features";
+import { checkConfigs } from "./config/app.config";
+import { errorMiddleware } from "./middleware/errorMiddleware";
+
 const app: Application = express();
-
-// connectDB();
-
+checkConfigs();
 app.use(
   cors({
     origin: process.env.CLIENT_URL || "http://localhost:3000",
@@ -28,42 +24,27 @@ app.set("trust proxy", true);
 app.use(express.json());
 
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-
-// Routes
-// app.use("/api/auth", authRoutes);
-// app.use("/api/user", userRoutes);
-// app.use("/api/creator", creatorRoutes);
-// app.use("/api/comic", comicRoutes);
-// app.use("/api/waitlist", waitlistRoutes);
+app.get("/", (req, res) => res.redirect("/docs"));
 
 loadRoutes(app);
-// Health check
-app.get("/", (_req: Request, res: Response) => {
+
+app.get("/heath", (_req: Request, res: Response) => {
   res.json({ status: "OK", message: "Server is running" });
 });
 
-// Error handler
-app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
-  console.error(err.stack);
-  res.status(500).json({
-    success: false,
-    message: "Something went wrong!",
-  });
-});
+app.use(errorMiddleware);
 
-// Start server
 const PORT = process.env.PORT || 5000;
-// app.listen(PORT, () => {
-//   console.log(`Running on ${PORT}`);
-// });
 
 connectDB()
   .then(() => {
-    app.listen(PORT, () => console.log("we are on port " + PORT));
-    console.log("database is running succesfull");
+    app.listen(PORT, () => {
+      console.log(`Server running at http://localhost:${PORT}`);
+    });
+    console.log("Database connected successfully");
   })
   .catch((error) => {
-    console.log("Invalid database connection: ", error);
+    console.error("Invalid database connection: ", error);
   });
 
 export default app;

@@ -17,17 +17,17 @@ class PageService {
             return comic_page_repository_1.pageRepository.create(data);
         });
     }
+    getPageById(id) {
+        return __awaiter(this, void 0, void 0, function* () {
+            return comic_page_repository_1.pageRepository.findById(id, ["chapterId"]);
+        });
+    }
     uploadPages(chapterId, filePaths) {
         return __awaiter(this, void 0, void 0, function* () {
             if (!filePaths || filePaths.length === 0) {
                 throw new Error("No files provided");
             }
             return comic_page_repository_1.pageRepository.uploadPages(chapterId, filePaths);
-        });
-    }
-    getPageById(id) {
-        return __awaiter(this, void 0, void 0, function* () {
-            return comic_page_repository_1.pageRepository.findById(id, ["chapterId"]);
         });
     }
     getPagesByChapter(chapterId) {
@@ -47,3 +47,29 @@ class PageService {
     }
 }
 exports.pageService = new PageService();
+// import { pageRepository } from "./comic_page.repository";
+// import { IComicPage } from "./comic_page.type";
+// class PageService {
+//   async createPage(data: Partial<IComicPage>) {
+//     return pageRepository.create(data);
+//   }
+// async uploadPages(chapterId: string, filePaths: string[]) {
+//   if (!filePaths || filePaths.length === 0) {
+//     throw new Error("No files provided");
+//   }
+//   return pageRepository.uploadPages(chapterId, filePaths);
+// }
+//   async getPageById(id: string) {
+//     return pageRepository.findById(id, ["chapterId"]);
+//   }
+//   async getPagesByChapter(chapterId: string) {
+//     return pageRepository.findMany({ chapterId });
+//   }
+//   async updatePage(id: string, data: Partial<IComicPage>) {
+//     return pageRepository.updateById(id, data);
+//   }
+//   async deletePage(id: string) {
+//     return pageRepository.deleteById(id);
+//   }
+// }
+// export const pageService = new PageService();

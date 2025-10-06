@@ -8,49 +8,76 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
         step((generator = generator.apply(thisArg, _arguments || [])).next());
     });
 };
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteUser = exports.updateUser = exports.getUsers = exports.getUser = exports.createUser = exports.verifyWalletSignature = exports.getWalletMessage = void 0;
+exports.refreshToken = exports.updateUsername = exports.updateEmail = exports.updateProfile = exports.becomeCreator = exports.deleteUser = exports.updateUser = exports.getUsers = exports.getUser = exports.createUser = exports.verifyWalletSignature = exports.getWalletMessage = void 0;
 const user_service_1 = require("./user.service");
+const ResponseHandler_1 = require("../../error/ResponseHandler");
+const jwt_1 = __importDefault(require("../../lib/jwt"));
+const claudinary_1 = __importDefault(require("../../lib/claudinary"));
 const getWalletMessage = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const { walletAddress } = req.body;
         if (!walletAddress) {
-            return res
-                .status(400)
-                .json({ success: false, message: "Wallet address is required" });
+            return (0, ResponseHandler_1.ErrorHandler)(res, "Wallet address is required", 400);
         }
-        const { message, user } = yield user_service_1.userService.getWalletMessage(walletAddress);
-        res.json({ success: true, message, userId: user._id });
+        const user = yield user_service_1.userService.verifyWallet(walletAddress);
+        const accessToken = jwt_1.default.generateAccessToken({
+            id: user.id,
+            roles: user.role,
+        });
+        const refreshToken = jwt_1.default.generateRefreshToken({
+            id: user.id,
+            roles: user.role,
+        });
+        return (0, ResponseHandler_1.ResponseHandler)(res, 200, "Wallet verified successfully", {
+            accessToken,
+            refreshToken,
+            user,
+        });
     }
     catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        return (0, ResponseHandler_1.ErrorHandler)(res, error.message, 500);
     }
 });
 exports.getWalletMessage = getWalletMessage;
 const verifyWalletSignature = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const { walletAddress, message, signature } = req.body;
-        if (!walletAddress || !message || !signature) {
-            return res.status(400).json({
-                success: false,
-                message: "Wallet address, message, and signature are required",
-            });
+        const { walletAddress } = req.body;
+        if (!walletAddress) {
+            return (0, ResponseHandler_1.ErrorHandler)(res, "walletAddress, message, and signature are required", 400);
         }
-        const result = yield user_service_1.userService.verifyWalletSignature(walletAddress, message, signature);
-        res.json(Object.assign({ success: true }, result));
+        const user = yield user_service_1.userService.verifyWallet(walletAddress);
+        const accessToken = jwt_1.default.generateAccessToken({
+            id: user.id,
+            roles: user.role,
+        });
+        const refreshToken = jwt_1.default.generateRefreshToken({
+            id: user.id,
+            roles: user.role,
+        });
+        return (0, ResponseHandler_1.ResponseHandler)(res, 200, "Wallet verified successfully", {
+            accessToken,
+            refreshToken,
+            user,
+        });
     }
     catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        return (0, ResponseHandler_1.ErrorHandler)(res, error.message, 400);
     }
 });
 exports.verifyWalletSignature = verifyWalletSignature;
 const createUser = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const user = yield user_service_1.userService.createUser(req.body);
-        res.status(201).json(user);
+        return (0, ResponseHandler_1.ResponseHandler)(res, 200, "User Created Succes", {
+            user,
+        });
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, ResponseHandler_1.ErrorHandler)(res, error.message, 400);
     }
 });
 exports.createUser = createUser;
@@ -59,10 +86,12 @@ const getUser = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
         const user = yield user_service_1.userService.getUserById(req.params.id);
         if (!user)
             return res.status(404).json({ message: "User not found" });
-        res.json(user);
+        return (0, ResponseHandler_1.ResponseHandler)(res, 200, "User Details", {
+            user,
+        });
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, ResponseHandler_1.ErrorHandler)(res, error.message, 400);
     }
 });
 exports.getUser = getUser;
@@ -71,10 +100,12 @@ const getUsers = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
         const limit = Number(req.query.limit) || 20;
         const skip = Number(req.query.skip) || 0;
         const users = yield user_service_1.userService.getUsers(limit, skip);
-        res.json(users);
+        return (0, ResponseHandler_1.ResponseHandler)(res, 200, "User Details", {
+            users,
+        });
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, ResponseHandler_1.ErrorHandler)(res, error.message, 400);
     }
 });
 exports.getUsers = getUsers;
@@ -83,10 +114,12 @@ const updateUser = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
         const user = yield user_service_1.userService.updateUser(req.params.id, req.body);
         if (!user)
             return res.status(404).json({ message: "User not found" });
-        res.json(user);
+        return (0, ResponseHandler_1.ResponseHandler)(res, 200, "User Update successfull", {
+            user,
+        });
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, ResponseHandler_1.ErrorHandler)(res, error.message, 400);
     }
 });
 exports.updateUser = updateUser;
@@ -95,10 +128,99 @@ const deleteUser = (req, res) => __awaiter(void 0, void 0, void 0, function* () 
         const user = yield user_service_1.userService.deleteUser(req.params.id);
         if (!user)
             return res.status(404).json({ message: "User not found" });
-        res.json({ message: "User deleted successfully" });
+        return (0, ResponseHandler_1.ResponseHandler)(res, 204, "User deleted successfully");
     }
     catch (error) {
-        res.status(400).json({ message: error.message });
+        (0, ResponseHandler_1.ErrorHandler)(res, error.message, 400);
     }
 });
 exports.deleteUser = deleteUser;
+const becomeCreator = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const user = yield user_service_1.userService.becomeCreator(Object.assign({ userId: req.params.id }, req.body));
+        return (0, ResponseHandler_1.ResponseHandler)(res, 200, "User deleted successfully", user);
+    }
+    catch (error) {
+        (0, ResponseHandler_1.ErrorHandler)(res, error.message, 400);
+    }
+});
+exports.becomeCreator = becomeCreator;
+const updateProfile = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    var _a, _b;
+    try {
+        const userId = req.params.id;
+        const { displayName, bio } = req.body;
+        let avatarUrl, bannerUrl;
+        if (req.files) {
+            const files = req.files;
+            if ((_a = files.avatar) === null || _a === void 0 ? void 0 : _a[0]) {
+                avatarUrl = (yield claudinary_1.default.uploadSingleImage(files.avatar[0].path)).secure_url;
+            }
+            if ((_b = files.banner) === null || _b === void 0 ? void 0 : _b[0]) {
+                bannerUrl = (yield claudinary_1.default.uploadSingleImage(files.banner[0].path)).secure_url;
+            }
+        }
+        const updatedUser = yield user_service_1.userService.updateProfile(userId, {
+            displayName,
+            bio,
+            avatar: avatarUrl,
+            banner: bannerUrl,
+        });
+        return (0, ResponseHandler_1.ResponseHandler)(res, 200, "User profile updated successfully", updatedUser);
+    }
+    catch (error) {
+        (0, ResponseHandler_1.ErrorHandler)(res, error.message, 400);
+    }
+});
+exports.updateProfile = updateProfile;
+const updateEmail = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const user = yield user_service_1.userService.updateEmail(req.params.id, req.body.email);
+        return (0, ResponseHandler_1.ResponseHandler)(res, 200, "User Email Udate Successfull", user);
+    }
+    catch (error) {
+        (0, ResponseHandler_1.ErrorHandler)(res, error.message, 400);
+    }
+});
+exports.updateEmail = updateEmail;
+const updateUsername = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const user = yield user_service_1.userService.updateUsername(req.params.id, req.body.username);
+        return (0, ResponseHandler_1.ResponseHandler)(res, 200, "UserName Udate Successfull", user);
+    }
+    catch (error) {
+        (0, ResponseHandler_1.ErrorHandler)(res, error.message, 400);
+    }
+});
+exports.updateUsername = updateUsername;
+const refreshToken = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    try {
+        const { token } = req.body;
+        if (!token) {
+            return (0, ResponseHandler_1.ErrorHandler)(res, "REFRESH_TOKEN_REQUIRED", 400);
+        }
+        console.log({ token });
+        const decoded = jwt_1.default.verifyToken(token);
+        const user = yield user_service_1.userService.getUserById(decoded.id);
+        if (!user) {
+            return (0, ResponseHandler_1.ErrorHandler)(res, "INVALID_USER", 401);
+        }
+        const accessToken = jwt_1.default.generateAccessToken({
+            id: user.id,
+            roles: user.role,
+        });
+        const refreshToken = jwt_1.default.generateRefreshToken({
+            id: user.id,
+            roles: user.role,
+        });
+        return (0, ResponseHandler_1.ResponseHandler)(res, 200, "New Refresh token sent", {
+            accessToken,
+            refreshToken,
+            user,
+        });
+    }
+    catch (error) {
+        (0, ResponseHandler_1.ErrorHandler)(res, error.message, 400);
+    }
+});
+exports.refreshToken = refreshToken;

@@ -10,11 +10,20 @@ export const getWalletMessage = async (req: Request, res: Response) => {
     if (!walletAddress) {
       return ErrorHandler(res, "Wallet address is required", 400);
     }
+    const user = await userService.verifyWallet(walletAddress);
+    const accessToken = JwtService.generateAccessToken({
+      id: user.id,
+      roles: user.role,
+    });
+    const refreshToken = JwtService.generateRefreshToken({
+      id: user.id,
+      roles: user.role,
+    });
 
-    const { message, user } = await userService.getWalletMessage(walletAddress);
     return ResponseHandler(res, 200, "Wallet verified successfully", {
-      message,
-      userId: user._id,
+      accessToken,
+      refreshToken,
+      user,
     });
   } catch (error: any) {
     return ErrorHandler(res, (error as Error).message, 500);
@@ -23,7 +32,7 @@ export const getWalletMessage = async (req: Request, res: Response) => {
 
 export const verifyWalletSignature = async (req: Request, res: Response) => {
   try {
-    const { walletAddress, message, signature } = req.body;
+    const { walletAddress } = req.body;
 
     if (!walletAddress) {
       return ErrorHandler(
@@ -33,11 +42,7 @@ export const verifyWalletSignature = async (req: Request, res: Response) => {
       );
     }
 
-    const user = await userService.verifyWallet(
-      walletAddress,
-      message,
-      signature
-    );
+    const user = await userService.verifyWallet(walletAddress);
     const accessToken = JwtService.generateAccessToken({
       id: user.id,
       roles: user.role,
@@ -131,19 +136,19 @@ export const updateProfile = async (req: Request, res: Response) => {
   try {
     const userId = req.params.id;
     const { displayName, bio } = req.body;
-    let avatarUrl: string | undefined;
-    let bannerUrl: string | undefined;
+    let avatarUrl, bannerUrl;
 
-    if (req.files && Array.isArray(req.files)) {
-      for (const file of req.files) {
-        if (file.fieldname === "avatar") {
-          avatarUrl = (await CloudinaryService.uploadSingleImage(file.path))
-            .secure_url;
-        }
-        if (file.fieldname === "banner") {
-          bannerUrl = (await CloudinaryService.uploadSingleImage(file.path))
-            .secure_url;
-        }
+    if (req.files) {
+      const files = req.files as { [fieldname: string]: Express.Multer.File[] };
+      if (files.avatar?.[0]) {
+        avatarUrl = (
+          await CloudinaryService.uploadSingleImage(files.avatar[0].path)
+        ).secure_url;
+      }
+      if (files.banner?.[0]) {
+        bannerUrl = (
+          await CloudinaryService.uploadSingleImage(files.banner[0].path)
+        ).secure_url;
       }
     }
 
@@ -153,10 +158,11 @@ export const updateProfile = async (req: Request, res: Response) => {
       avatar: avatarUrl,
       banner: bannerUrl,
     });
+
     return ResponseHandler(
       res,
       200,
-      "User Profile Udate Successfull",
+      "User profile updated successfully",
       updatedUser
     );
   } catch (error: any) {
