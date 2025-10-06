@@ -18,6 +18,7 @@ import { MintStatus } from "../nft/nft.type";
 import PinataService from "../../lib/pinata";
 
 class ComicService {
+
   private normalizePublishType(publishType?: string): PublishType {
     if (!publishType) return PublishType.FREE;
     const lower = publishType.toLowerCase();
@@ -93,6 +94,7 @@ class ComicService {
       throw new Error("Price is required for NFT comics");
     }
 
+    // Upload cover image if provided
     let coverUrl = data.coverImage;
     let coverCid;
     if (filePath) {
@@ -114,12 +116,14 @@ class ComicService {
       tags: this.normalizeArrayField(data.tags),
     };
 
+    // Remove price for free comics
     if (normalizedPublishType === PublishType.FREE) {
       delete payload.price;
     }
 
     const comic = await comicRepository.create(payload);
 
+    // Create NFT if publish type is NFT
     if (normalizedPublishType === PublishType.NFT) {
       if (!nftDetails?.price) {
         throw new Error("Price is required for NFT comics");
@@ -139,6 +143,9 @@ class ComicService {
     return comic;
   }
 
+  /**
+   * Create a full comic with chapters and pages (with transaction)
+   */
   async createFullComic(data: TComicCreateInput, file?: Express.Multer.File) {
     const {
       creatorId,
@@ -157,6 +164,7 @@ class ComicService {
     const session = await comicRepository.startTransaction();
 
     try {
+      // Upload cover image
       let coverUrl = coverImage;
       let coverCid: string | undefined;
 
@@ -170,6 +178,7 @@ class ComicService {
         coverCid = uploaded?.cid;
       }
 
+      // Create comic document
       const comicDoc = await comicRepository.createWithSession(
         {
           ...rest,
@@ -183,6 +192,7 @@ class ComicService {
         session
       );
 
+      // Create NFT if applicable
       if (normalizedPublishType === PublishType.NFT) {
         if (!nftDetails?.price) {
           throw new Error("Price is required for NFT comics");
@@ -228,10 +238,12 @@ class ComicService {
 
         const pageIds: mongoose.Types.ObjectId[] = [];
 
+        // Create pages for each chapter
         for (const page of chapter.pages || []) {
           let imageUrl = page.imageUrl;
           let imageCid: string | undefined;
 
+          // Upload page image if it's an image type
           if (page.contentType === PageContentType.IMAGE && page.imageUrl) {
             const upload = uploadedMap[page.imageUrl];
             console.log({ upload });
@@ -259,11 +271,13 @@ class ComicService {
           totalPages++;
         }
 
+        // Update chapter with page references
         chapterDoc.pages = pageIds as any;
         await chapterRepository.saveWithSession(chapterDoc, session);
         chapterIds.push(chapterDoc._id);
       }
 
+      // Update comic with chapter references and total pages
       comicDoc.chapters = chapterIds as any;
       comicDoc.totalPages = totalPages;
       await comicRepository.saveWithSession(comicDoc, session);
@@ -370,6 +384,10 @@ class ComicService {
       },
     };
   }
+
+  /**
+   * Update comic cover image
+   */
   async updateCover(id: string, filePath?: string) {
     if (!filePath) return comicRepository.findById(id);
     const upload = await PinataService.uploadFile(filePath);
@@ -378,10 +396,14 @@ class ComicService {
     // return comicRepository.updateById(id, { coverImage: upload.secure_url });
   }
 
+  /**
+   * Update comic basic information
+   */
   async updateComic(id: string, data: Partial<TComicCreate>) {
     const comic = await comicRepository.findById(id);
     if (!comic) throw new Error("Comic not found");
 
+    // Update basic fields
     const basicFields: Array<keyof TComicCreate> = [
       "title",
       "description",
@@ -389,20 +411,26 @@ class ComicService {
       "genre",
       "status",
     ];
+    
     basicFields.forEach((field) => {
       if (data[field] !== undefined) {
         (comic as any)[field] = data[field];
       }
     });
 
+    // Update NFT details if comic is NFT type
     if (comic.publishType === PublishType.NFT && data.nftDetails) {
       const nftIdStr = new mongoose.Types.ObjectId(comic.nftId).toString();
       await nftService.updateByNftById(nftIdStr, data.nftDetails);
     }
+    
     await comic.save();
     return comic;
   }
 
+  /**
+   * Delete a comic by ID
+   */
   async deleteComic(id: string) {
     return comicRepository.deleteById(id);
   }

@@ -37,7 +37,7 @@ const authLimiter = rateLimit({
  *       429:
  *         description: Too many attempts
  */
-router.post('/email/send-otp', authLimiter, authController.sendEmailOTP);
+router.post('/email/send-otp', authController.sendEmailOTP);
 
 /**
  * @openapi
@@ -67,7 +67,7 @@ router.post('/email/send-otp', authLimiter, authController.sendEmailOTP);
  *       429:
  *         description: Too many attempts
  */
-router.post('/email/verify-otp', authLimiter, authController.verifyEmailOTP);
+router.post('/email/verify-otp', authController.verifyEmailOTP);
 
 /**
  * @openapi
