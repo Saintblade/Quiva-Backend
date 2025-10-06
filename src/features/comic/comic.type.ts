@@ -1,6 +1,7 @@
-import mongoose, { Schema, Document, Model } from "mongoose";
+import mongoose from "mongoose";
 import { IComicChapter } from "../comic_chapter/comic_chapter.type";
 import { IComicPage } from "../comic_page/comic_page.type";
+import { TNftCreate } from "../nft/nft.type";
 
 export enum ComicStatus {
   DRAFT = "draft",
@@ -10,12 +11,6 @@ export enum ComicStatus {
 export enum PublishType {
   FREE = "free",
   NFT = "nft",
-}
-
-export enum MintStatus {
-  PENDING = "pending",
-  MINTED = "minted",
-  FAILED = "failed",
 }
 
 export interface IComic {
@@ -29,48 +24,57 @@ export interface IComic {
   totalPages: number;
   status: ComicStatus;
   publishType?: PublishType;
-  price?: number;
-  nftDetails?: {
-    mintStatus: MintStatus;
-    tokenId?: string;
-    contractAddress?: string;
-    maxSupply?: number;
-    currentSupply?: number;
-    royaltyPercentage?: number;
-  };
-
+  nftId: mongoose.Types.ObjectId;
   views: number;
   likes: number;
-
   createdAt: Date;
   updatedAt: Date;
   publishedAt?: Date;
 }
 
-export interface IComicDocument extends IComic, Document {
+export interface IComicDocument extends IComic, mongoose.Document {
   _id: mongoose.Types.ObjectId;
 }
 
 export type TComicID = IComicDocument["_id"];
-
 export type TComicRead = Omit<IComic, "createdAt" | "updatedAt">;
 
-export type TComicCreate = Omit<
-  IComic,
-  | "views"
-  | "likes"
-  | "chapters"
-  | "totalPages"
-  | "createdAt"
-  | "updatedAt"
-  | "publishedAt"
+type ComicChapterInput = Omit<
+  IComicChapter,
+  "comicId" | "pages" | "createdAt" | "updatedAt"
 > & {
+  pages?: Array<Omit<IComicPage, "chapterId" | "createdAt" | "updatedAt">>;
+};
+
+export type FreeComicType = {
+  title: string;
+  description: string;
   coverImage?: string;
-  chapters?: Array<
-    Omit<IComicChapter, "comicId" | "pages" | "createdAt" | "updatedAt"> & {
-      pages?: Array<Omit<IComicPage, "chapterId" | "createdAt" | "updatedAt">>;
-    }
-  >;
+  genre: string[];
+  tags?: string[];
+  chapters?: ComicChapterInput[];
+  publishType: PublishType.FREE;
+  price?: never;
+  nftDetails?: never;
+  status?: ComicStatus;
+};
+
+export type NFTComicType = {
+  title: string;
+  description: string;
+  coverImage?: string;
+  genre: string[];
+  tags?: string[];
+  chapters?: ComicChapterInput[];
+  publishType: PublishType.NFT;
+  nftDetails: TNftCreate & { price: number };
+  status?: ComicStatus;
+};
+
+export type TComicCreate = FreeComicType | NFTComicType;
+
+export type TComicCreateInput = TComicCreate & {
+  creatorId: mongoose.Types.ObjectId;
 };
 
 export type TComicUpdate = Partial<TComicCreate>;

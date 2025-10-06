@@ -3,21 +3,25 @@ import { comicService } from "./comic.service";
 import { ErrorHandler, ResponseHandler } from "../../error/ResponseHandler";
 import { AuthRequest } from "../../middleware/auth";
 import mongoose from "mongoose";
-import { TComicCreate } from "./comic.type";
+import { TComicCreate, TComicCreateInput } from "./comic.type";
 import { PageContentType } from "../comic_page/comic_page.type";
 
 export const comicController = {
   async create(req: AuthRequest, res: Response) {
     try {
-      const creatorId = req._id;
+      if (!req._id) return ErrorHandler(res, "Unauthorized", 401);
+
+      const creatorId = new mongoose.Types.ObjectId(req._id);
       const file = req.file as Express.Multer.File | undefined;
 
-      const comicData = req.body.comicData
+      // Parse comicData if sent as JSON string (from multipart/form-data)
+      const comicData: TComicCreateInput = req.body.comicData
         ? JSON.parse(req.body.comicData)
         : req.body;
 
+      // Include creatorId from middleware
       const comic = await comicService.createComic(
-        { creatorId, ...comicData },
+        { ...comicData, creatorId },
         file?.path
       );
 
@@ -29,7 +33,7 @@ export const comicController = {
 
   async createFullComic(req: AuthRequest, res: Response) {
     try {
-      if (!req._id) return res.status(401).json({ message: "Unauthorized" });
+      if (!req._id) return ErrorHandler(res, "Unauthorized", 401);
 
       const creatorId = new mongoose.Types.ObjectId(req._id);
       const files = req.files as
@@ -40,37 +44,29 @@ export const comicController = {
       const pageFiles = files?.pages || [];
 
       if (!pageFiles.length) {
-        return res
-          .status(400)
-          .json({ message: "At least one page image is required" });
+        return ErrorHandler(res, "At least one page image is required", 400);
       }
 
-      const chapters = [
-        {
-          chapterNumber: 1,
-          title: "Chapter 1",
-          pages: pageFiles.map((file, index) => ({
-            pageNumber: index + 1,
-            contentType: PageContentType.IMAGE,
-            imageUrl: file.path,
-          })),
-        },
-      ];
+      const comicData: TComicCreateInput = req.body.comicData
+        ? JSON.parse(req.body.comicData)
+        : req.body;
 
-      const comicData: TComicCreate = {
-        creatorId,
-        title: req.body.title,
-        description: req.body.description,
-        genre: Array.isArray(req.body.genre)
-          ? req.body.genre
-          : [req.body.genre],
-        tags: Array.isArray(req.body.tags) ? req.body.tags : [req.body.tags],
-        status: req.body.status || "draft",
-        publishType: req.body.publishType || "free",
-        price: req.body.price || 0,
-        nftDetails: req.body.nftDetails || null,
-        chapters,
-      };
+      if (!comicData.chapters) {
+        comicData.chapters = [
+          {
+            chapterNumber: 1,
+            title: "Chapter 1",
+            pages: pageFiles.map((file, index) => ({
+              pageNumber: index + 1,
+              contentType: PageContentType.IMAGE,
+              imageUrl: file.path,
+            })),
+          },
+        ];
+      }
+
+
+      comicData.creatorId = creatorId;
 
       const comic = await comicService.createFullComic(
         comicData,
@@ -85,7 +81,7 @@ export const comicController = {
   async getComicsByUser(req: AuthRequest, res: Response) {
     try {
       const userId = req._id;
-      const limit = Number(req.query.limit) || 20;
+      const limit = Number(req.query.limit) || 200;
       const skip = Number(req.query.skip) || 0;
 
       const comics = await comicService.getComicsByUser(userId!, limit, skip);
@@ -109,11 +105,45 @@ export const comicController = {
 
   async getAll(req: Request, res: Response) {
     try {
-      const limit = Number(req.query.limit) || 20;
+      // Pagination parameters
+      const limit = Number(req.query.limit) || 200;
       const skip = Number(req.query.skip) || 0;
 
-      const comics = await comicService.getComics(limit, skip);
-      return ResponseHandler(res, 200, "All comics fetched", { comics });
+      // Validate pagination parameters
+      if (limit < 1 || limit > 100) {
+        return ErrorHandler(res, "Limit must be between 1 and 100", 400);
+      }
+
+      if (skip < 0) {
+        return ErrorHandler(res, "Skip must be a positive number", 400);
+      }
+
+      // Filter parameters
+      const search = req.query.search as string | undefined;
+      const genre = req.query.genre as string | string[] | undefined;
+      const publishType = req.query.publishType as string | undefined;
+      const status = req.query.status as string | undefined;
+      const tags = req.query.tags as string | string[] | undefined;
+
+      // Sort parameters
+      const sortBy = req.query.sortBy as string | undefined;
+      const sortOrder = req.query.sortOrder as 'asc' | 'desc' | undefined;
+
+      const result = await comicService.getComics(
+        limit,
+        skip,
+        {
+          search,
+          genre,
+          publishType,
+          status,
+          tags,
+          sortBy,
+          sortOrder,
+        }
+      );
+
+      return ResponseHandler(res, 200, "All comics fetched", result);
     } catch (err: any) {
       ErrorHandler(res, err.message, 400);
     }

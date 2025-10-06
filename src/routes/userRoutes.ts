@@ -23,10 +23,21 @@ router.use(authMiddleware);
  *           schema:
  *             type: object
  *             properties:
- *               username:
- *                 type: string
- *               otherField:
- *                 type: string
+ *              username:
+ *                type: string
+ *              bio:
+ *                type: string
+ *              displayName:
+ *                type: string
+ *              role:
+ *                type: string
+ *                enum: [reader, creator]  
+ *              penName:
+ *                type: string
+ *              genres:
+ *                type: array
+ *                items:
+ *                  type: string
  *     responses:
  *       200:
  *         description: Onboarding completed

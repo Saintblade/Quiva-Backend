@@ -17,6 +17,22 @@ class UserService {
     return userRepository.create(data);
   }
 
+  async getOrCreateUserByWallet(walletAddress: string) {
+    const normalizedAddress = walletAddress.toLowerCase();
+
+    let user = await userRepository.findByEntity({
+      walletAddress: normalizedAddress,
+    });
+
+    if (!user) {
+      user = await userRepository.create({
+        walletAddress: normalizedAddress,
+        onboardingCompleted: true,
+      });
+    }
+
+    return user;
+  }
   async getWalletMessage(walletAddress: string) {
     const normalizedAddress = walletAddress.toLowerCase();
     const nonce = Math.floor(Math.random() * 1000000).toString();

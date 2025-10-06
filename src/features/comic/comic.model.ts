@@ -1,10 +1,5 @@
 import mongoose, { Model, Schema } from "mongoose";
-import {
-  IComicDocument,
-  ComicStatus,
-  PublishType,
-  MintStatus,
-} from "./comic.type";
+import { IComicDocument, ComicStatus, PublishType } from "./comic.type";
 
 const DEFAULT_COVER_IMAGE = "https://avatar.iran.liara.run/public";
 
@@ -24,15 +19,8 @@ const comicSchema = new Schema<IComicDocument>(
       default: ComicStatus.DRAFT,
     },
     publishType: { type: String, enum: Object.values(PublishType) },
-    price: Number,
-    nftDetails: {
-      mintStatus: { type: String, enum: Object.values(MintStatus) },
-      tokenId: String,
-      contractAddress: String,
-      maxSupply: Number,
-      currentSupply: { type: Number, default: 0 },
-      royaltyPercentage: { type: Number, default: 10 },
-    },
+    // price: Number,
+    nftId: { type: Schema.Types.ObjectId, ref: "NFT" },
     views: { type: Number, default: 0 },
     likes: { type: Number, default: 0 },
     publishedAt: Date,

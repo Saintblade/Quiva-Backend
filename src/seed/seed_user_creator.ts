@@ -1,21 +1,20 @@
 import dotenv from "dotenv";
 dotenv.config();
+
+import connectDB from "../config/db";
 import { UserModel } from "./../features/user/user.model";
 import ComicModel from "./../features/comic/comic.model";
 import { ComicChapterModel } from "./../features/comic_chapter/comic_chapter.model";
 import { ComicPageModel } from "./../features/comic_page/comic_page.model";
 import { Roles } from "./../features/user/user.type";
-import {
-  ComicStatus,
-  PublishType,
-  MintStatus,
-} from "./../features/comic/comic.type";
+import { ComicStatus, PublishType } from "./../features/comic/comic.type";
 import { PageContentType } from "../features/comic_page/comic_page.type";
-import connectDB from "../config/db";
+import { MintStatus } from "../features/nft/nft.type";
 
 async function seed() {
   try {
     await connectDB();
+
     await UserModel.deleteMany({});
     await ComicModel.deleteMany({});
     await ComicChapterModel.deleteMany({});
@@ -32,7 +31,6 @@ async function seed() {
         verified: true,
       },
     });
-
     console.log("✅ Seeded user:", user.walletAddress);
 
     const coverImage = "https://avatar.iran.liara.run/public";
@@ -61,6 +59,7 @@ async function seed() {
         nftDetails:
           data.publishType === PublishType.NFT
             ? {
+                price: 10,
                 mintStatus: MintStatus.PENDING,
                 tokenId: undefined,
                 contractAddress: undefined,
@@ -74,7 +73,6 @@ async function seed() {
         publishedAt: new Date(),
       });
 
-      // Auto-create **Chapter 1** only
       const chapter = await ComicChapterModel.create({
         comicId: comic._id,
         chapterNumber: 1,
@@ -82,7 +80,6 @@ async function seed() {
         pages: [],
       });
 
-      // Create 5 pages (mix of image/text)
       const pages = [];
       for (let pg = 1; pg <= 5; pg++) {
         const page = await ComicPageModel.create({
@@ -91,8 +88,7 @@ async function seed() {
           contentType:
             pg % 2 === 0 ? PageContentType.TEXT : PageContentType.IMAGE,
           imageUrl: pg % 2 === 0 ? undefined : coverImage,
-          textContent:
-            pg % 2 === 0 ? `Text content for page ${pg}` : undefined,
+          textContent: pg % 2 === 0 ? `Text my head  content for page ${pg}` : undefined,
         });
         pages.push(page._id);
       }
@@ -105,10 +101,10 @@ async function seed() {
       await comic.save();
     }
 
-    console.log("🎉 Seeded 6 comics with 1 chapter and 5 pages each!");
+    console.log("Seeded 6 comics with 1 chapter and 5 pages each!");
     process.exit(0);
   } catch (err) {
-    console.error("❌ Seeding failed:", err);
+    console.error("Seeding failed:", err);
     process.exit(1);
   }
 }
