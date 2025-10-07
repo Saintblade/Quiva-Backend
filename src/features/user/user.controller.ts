@@ -126,7 +126,7 @@ export const becomeCreator = async (req: Request, res: Response) => {
       userId: req.params.id,
       ...req.body,
     });
-    return ResponseHandler(res, 200, "User deleted successfully", user);
+    return ResponseHandler(res, 200, "Creator role successfully assigned", user);
   } catch (error: any) {
     ErrorHandler(res, error.message, 400);
   }

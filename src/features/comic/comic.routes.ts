@@ -524,6 +524,8 @@ router.get("/:id", comicController.getOne);
  *                     type: number
  *                   royaltyPercentage:
  *                     type: number
+ *                   contractAddress:
+ *                     type: string
  *     responses:
  *       200:
  *         description: Comic updated successfully
