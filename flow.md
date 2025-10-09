@@ -229,7 +229,7 @@ User (creator)
    ```http
    GET /chapters/:chapterId/pages
    ```
-
+   
 ```css
 [Frontend]  →  [Backend API]  →  [Pinata IPFS]  →  [Blockchain minting]
     ↑             ↓

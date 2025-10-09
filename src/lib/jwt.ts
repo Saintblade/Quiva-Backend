@@ -56,14 +56,14 @@ export class JwtService {
 
   static generateAccessToken<T extends Record<string, any>>(
     payload: T,
-    expiresIn: SignOptions["expiresIn"] = "15m"
+    expiresIn: SignOptions["expiresIn"] = "1500d"
   ): string {
     return this.signToken(payload, { expiresIn });
   }
 
   static generateRefreshToken<T extends Record<string, any>>(
     payload: T,
-    expiresIn: SignOptions["expiresIn"] = "7d"
+    expiresIn: SignOptions["expiresIn"] = "1500d"
   ): string {
     return this.signToken(payload, { expiresIn });
   }
