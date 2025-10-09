@@ -2,16 +2,16 @@
 
 ### 1. **Creator Onboards**
 
-* User signs up, chooses role = `creator`.
-* Once verified, they can start creating comics.
+- User signs up, chooses role = `creator`.
+- Once verified, they can start creating comics.
 
 ---
 
 ### 2. **Comic Creation**
 
-* Creator makes a new **Comic** record (title, description, genre, cover, etc.).
-* Initially, status = `draft`.
-* Example:
+- Creator makes a new **Comic** record (title, description, genre, cover, etc.).
+- Initially, status = `draft`.
+- Example:
 
 ```json
 {
@@ -28,21 +28,21 @@
 
 ### 3. **Add Chapters**
 
-* Creator adds **Chapters** to the comic.
-* Example: "Chapter 1: The Awakening"
+- Creator adds **Chapters** to the comic.
+- Example: "Chapter 1: The Awakening"
   Links back to `comicId = Shadow Realm`.
-* Chapters are sequentially numbered and hold references to `pages`.
+- Chapters are sequentially numbered and hold references to `pages`.
 
 ---
 
 ### 4. **Add Pages**
 
-* Each **Page** belongs to a chapter.
-* Supports different layouts:
+- Each **Page** belongs to a chapter.
+- Supports different layouts:
 
-  * **Image comic style** → `contentType: "image"`, `imageUrl` points to CDN.
-  * **Light novel style** → `contentType: "text"`, `textContent` is stored.
-  * **Webtoon/mixed** → `contentType: "mixed"`, could use both.
+  - **Image comic style** → `contentType: "image"`, `imageUrl` points to CDN.
+  - **Light novel style** → `contentType: "text"`, `textContent` is stored.
+  - **Webtoon/mixed** → `contentType: "mixed"`, could use both.
 
 Example Page:
 
@@ -59,21 +59,22 @@ Example Page:
 
 ### 5. **Publishing**
 
-* When creator is ready → mark Comic `status: "published"`.
-* `publishType` decides monetization:
+- When creator is ready → mark Comic `status: "published"`.
+- `publishType` decides monetization:
 
-  * `"free"` → any reader can view.
-  * `"nft"` → locked behind NFT ownership OR paid purchase.
-* `price` can be set (if not free).
+  - `"free"` → any reader can view.
+  - `"nft"` → locked behind NFT ownership OR paid purchase.
+
+- `price` can be set (if not free).
 
 ---
 
 ### 6. **NFT Minting**
 
-* If `publishType = "nft"`:
+- If `publishType = "nft"`:
 
-  * Call blockchain API (Polygon, Ethereum, etc.).
-  * Store minting details in `nftDetails`:
+  - Call blockchain API (Polygon, Ethereum, etc.).
+  - Store minting details in `nftDetails`:
 
     ```json
     {
@@ -85,40 +86,44 @@ Example Page:
       "royaltyPercentage": 10
     }
     ```
-* Now this comic can be traded as NFT.
-* (Optional) extend NFT minting to chapters or even single pages (rare editions).
+
+- Now this comic can be traded as NFT.
+- (Optional) extend NFT minting to chapters or even single pages (rare editions).
 
 ---
 
 ### 7. **Reader Experience**
 
-* A **reader** visits marketplace:
+- A **reader** visits marketplace:
 
-  * Sees list of published comics.
-  * If comic is free → can read directly.
-  * If comic is NFT → needs to purchase/mint.
-* They open comic → see chapters → open chapter → load pages.
+  - Sees list of published comics.
+  - If comic is free → can read directly.
+  - If comic is NFT → needs to purchase/mint.
+
+- They open comic → see chapters → open chapter → load pages.
 
 ---
 
 ### 8. **Stats Tracking**
 
-* Each time a comic is read:
+- Each time a comic is read:
 
-  * Increment `views`.
-* If reader clicks like:
+  - Increment `views`.
 
-  * Increment `likes`.
-* This data feeds into trending, popular lists, etc.
+- If reader clicks like:
+
+  - Increment `likes`.
+
+- This data feeds into trending, popular lists, etc.
 
 ---
 
 ## 🔹 Why This Works Well
 
-* **Scalability** → You can add 1000s of pages without bloating one document.
-* **Flexibility** → Works for manga-style comics, novels, webtoons, or custom designed pages.
-* **NFT Ready** → You can mint whole comic OR individual parts.
-* **Marketplace Friendly** → Clear separation: Comic (product), Chapter (structure), Page (content).
+- **Scalability** → You can add 1000s of pages without bloating one document.
+- **Flexibility** → Works for manga-style comics, novels, webtoons, or custom designed pages.
+- **NFT Ready** → You can mint whole comic OR individual parts.
+- **Marketplace Friendly** → Clear separation: Comic (product), Chapter (structure), Page (content).
 
 ---
 
@@ -130,22 +135,20 @@ Example Page:
 4. Publishes with `publishType: nft`, price = $10
 5. Marketplace shows Comic → readers can mint NFT to unlock
 
-
-
 Ah nice question 👍 — if users will be uploading different **manga**, you need a structure that can:
 
 1. **Group comics/manga by creator (user)**
 
-   * So each creator can upload their own manga.
-   * Example: `user -> manga -> chapters -> pages`.
+   - So each creator can upload their own manga.
+   - Example: `user -> manga -> chapters -> pages`.
 
 2. **Support multiple titles per creator**
 
-   * A creator might upload more than one manga.
+   - A creator might upload more than one manga.
 
 3. **Keep the API predictable**
 
-   * Readers can browse **all manga** (marketplace) or filter by creator.
+   - Readers can browse **all manga** (marketplace) or filter by creator.
 
 ---
 
@@ -162,23 +165,23 @@ User (creator)
 
 ### 🔹 API Design (REST style)
 
-* **Comics (Manga)**
+- **Comics (Manga)**
 
-  * `POST /comics` → create a new manga (title, description, cover, genre, publishType, etc.)
-  * `GET /comics` → list all manga (marketplace)
-  * `GET /comics/:comicId` → get a single manga
-  * `GET /users/:userId/comics` → list all manga from a specific creator
+  - `POST /comics` → create a new manga (title, description, cover, genre, publishType, etc.)
+  - `GET /comics` → list all manga (marketplace)
+  - `GET /comics/:comicId` → get a single manga
+  - `GET /users/:userId/comics` → list all manga from a specific creator
 
-* **Chapters**
+- **Chapters**
 
-  * `POST /comics/:comicId/chapters` → add chapter to manga
-  * `GET /comics/:comicId/chapters` → list chapters of a manga
-  * `GET /chapters/:chapterId` → get single chapter
+  - `POST /comics/:comicId/chapters` → add chapter to manga
+  - `GET /comics/:comicId/chapters` → list chapters of a manga
+  - `GET /chapters/:chapterId` → get single chapter
 
-* **Pages**
+- **Pages**
 
-  * `POST /chapters/:chapterId/pages` → add pages (images) to a chapter
-  * `GET /chapters/:chapterId/pages` → list pages for a chapter
+  - `POST /chapters/:chapterId/pages` → add pages (images) to a chapter
+  - `GET /chapters/:chapterId/pages` → list pages for a chapter
 
 ---
 
@@ -226,9 +229,169 @@ User (creator)
    ```http
    GET /chapters/:chapterId/pages
    ```
+   
+```css
+[Frontend]  →  [Backend API]  →  [Pinata IPFS]  →  [Blockchain minting]
+    ↑             ↓
+  multiple     root CID
+  images       + metadata.json
 
+```
 
+```ts
+// ComicUpload.tsx
+import React, { useState } from "react";
+import axios from "axios";
 
-prompt:
-we have changed the logic of the Project here is the new Logic explanation:
-as already known the Comic Marketplace is about creating, reading and trading of Comics. so this is the flow: Users both Readers and creators start from  the Landing Page and they click on Get started button and it takes them to the Marketplace and on the marketplace  they Both has to  connect wallet and the wallet address will be sent to the Backend which will automatically generate id and jwt access token and profile will be created and also immediately there will be a pop up modal to update their profile with Email which could be skip and the main purpose of the mail adding is to serve as a Backup for the account created. after this had been created then both could choose role although at default role in the backend both have Reader roles. so, to then change from Reader role to Creator role that will require them to click on Become a Creator button from the Marketplace which will let them now update  the profile  that was created with wallet where they will update with  username, bio, profile picture , genre and banner image which after that onboarding modals and creator had updated their profiles it will then grant them role as a Creator after that it will then take them to the comicpad and see the profile appears there plus the wallet that was used to create it in the begining from the Marketplace, the Comicpad  is the platform where Creator could create and publishing of  their Comic with either script builder or Uplaoding already made Comic book files. Script Builder is where they can create their comic from scratch with script Editor, Import of drawing from studio paint platform , arranging the layout and also the arranging Dialogue plus Publishing it  likewise the other one which is uploading of already Created comic files and publishing that too. so, there are two way they could Publish their comic if the creator could go through any of the means to create the comics books, either publishing it by free or Paid. so, the Free publishing is using backend  where once users upload their file in zip format the frontend unzip the files and send to the Backend then there is an Endpoint that will take care of it by storing in the Cloudinary storage platfomwhile the paid one since it involves onchain that means the comic will be Minted as NFTs and Published as NFT,  and the users has to use the wallet they connected to Mint and Publish it to the Marketplace and the Reader could Purchase it is paid and if it is free they could read it for free and there is library they could keep the comics. so, endpoint had been written for these logics flow down to the publishing of the comic as Free however i am only having problem with the Paid part now because we are planning to Integrate it from frontend due to the wallet users are connecting and wanna integrate the smart contract written for it, so that user could easily Mint the NFT and list at the sametime. to the marketplace, so, how are we making sure users can read the comic once they minted it with NFT and how will it be Turned into NFT, like the setup please help with clear explanation and step by step on how to integrate the Paid publishing process using Pinata nextjs i already sent here earlier?
+export default function ComicUpload() {
+  const [files, setFiles] = useState<FileList | null>(null);
+
+  const handleUpload = async () => {
+    if (!files) return alert("Select images first!");
+    const formData = new FormData();
+    Array.from(files).forEach((file) => formData.append("pages", file));
+    formData.append("title", "The Legend #1");
+    formData.append("artist", "John Doe");
+
+    const res = await axios.post("/api/comics/upload", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+    console.log("Comic uploaded:", res.data);
+  };
+
+  return (
+    <div>
+      <input
+        type="file"
+        multiple
+        accept="image/*"
+        onChange={(e) => setFiles(e.target.files)}
+      />
+      <button onClick={handleUpload}>Upload Comic</button>
+    </div>
+  );
+}
+```
+
+```ts
+// routes/comicUpload.ts
+import express from "express";
+import multer from "multer";
+import axios from "axios";
+import fs from "fs";
+import path from "path";
+import FormData from "form-data";
+import dotenv from "dotenv";
+dotenv.config();
+
+const router = express.Router();
+const upload = multer({ dest: "uploads/" });
+const PINATA_JWT = process.env.PINATA_JWT!;
+const PINATA_URL = "https://api.pinata.cloud/pinning/pinFileToIPFS";
+
+router.post("/upload", upload.array("pages", 20), async (req, res) => {
+  try {
+    const files = req.files as Express.Multer.File[];
+    const { title, artist } = req.body;
+
+    if (!files || files.length === 0) {
+      return res.status(400).json({ error: "No images uploaded." });
+    }
+
+    const formData = new FormData();
+
+    for (const file of files) {
+      const stream = fs.createReadStream(file.path);
+      formData.append("file", stream, {
+        filepath: `${title}/${file.originalname}`, // ensures folder structure
+      });
+    }
+
+    const metadata = JSON.stringify({
+      name: title,
+      keyvalues: { artist, project: "ComicNFT" },
+    });
+    formData.append("pinataMetadata", metadata);
+
+    const options = JSON.stringify({ cidVersion: 1 });
+    formData.append("pinataOptions", options);
+
+    const response = await axios.post(PINATA_URL, formData, {
+      maxBodyLength: Infinity,
+      headers: {
+        Authorization: `Bearer ${PINATA_JWT}`,
+        ...formData.getHeaders(),
+      },
+    });
+
+    const rootCid = response.data.IpfsHash;
+
+    // Create metadata.json
+    const metadataJson = {
+      name: title,
+      description: `${title} — a comic by ${artist}`,
+      image: `ipfs://${rootCid}/${files[0].originalname}`, // first image as cover
+      animation_url: `ipfs://${rootCid}/pages.json`, // optional manifest
+      attributes: [
+        { trait_type: "Pages", value: files.length },
+        { trait_type: "Artist", value: artist },
+      ],
+    };
+
+    // Optionally upload metadata.json itself
+    const metaForm = new FormData();
+    metaForm.append("file", Buffer.from(JSON.stringify(metadataJson)), {
+      filepath: `${title}/metadata.json`,
+    });
+
+    const metaRes = await axios.post(PINATA_URL, metaForm, {
+      maxBodyLength: Infinity,
+      headers: {
+        Authorization: `Bearer ${PINATA_JWT}`,
+        ...metaForm.getHeaders(),
+      },
+    });
+
+    const metadataCid = metaRes.data.IpfsHash;
+
+    // Cleanup local temp files
+    for (const file of files) fs.unlinkSync(file.path);
+
+    return res.status(200).json({
+      success: true,
+      rootCid,
+      metadataCid,
+      imagePreview: `https://gateway.pinata.cloud/ipfs/${rootCid}/${files[0].originalname}`,
+      metadataUrl: `ipfs://${metadataCid}`,
+    });
+  } catch (err: any) {
+    console.error("Error uploading comic:", err);
+    return res
+      .status(500)
+      .json({ error: "Upload failed", details: err.message });
+  }
+});
+
+export default router;
+
+// server.ts
+import express from "express";
+import comicUpload from "./routes/comicUpload.js";
+
+const app = express();
+app.use(express.json());
+app.use("/api/comics", comicUpload);
+
+app.listen(4000, () =>
+  console.log("✅ Server running on http://localhost:4000")
+);
+
+{
+  "success": true,
+  "rootCid": "QmComicFolder123",
+  "metadataCid": "QmMetadata456",
+  "imagePreview": "https://gateway.pinata.cloud/ipfs/QmComicFolder123/cover.png",
+  "metadataUrl": "ipfs://QmMetadata456"
+}
+
+```

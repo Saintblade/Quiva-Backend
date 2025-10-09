@@ -9,12 +9,13 @@ import morgan from "morgan";
 import loadRoutes from "./features";
 import { checkConfigs } from "./config/app.config";
 import { errorMiddleware } from "./middleware/errorMiddleware";
+import { allowedOrigins } from "./config/allowedOrigins";
 
 const app: Application = express();
 checkConfigs();
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:3000",
+    origin: allowedOrigins, //process.env.CLIENT_URL || "http://localhost:3000",
     credentials: true,
   })
 );
