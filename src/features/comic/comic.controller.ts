@@ -46,7 +46,7 @@ export const comicController = {
       if (!pageFiles.length) {
         return ErrorHandler(res, "At least one page image is required", 400);
       }
-
+      console.log({ body: req.body });
       const comicData: TComicCreateInput = req.body.comicData
         ? JSON.parse(req.body.comicData)
         : req.body;
@@ -66,7 +66,7 @@ export const comicController = {
       }
 
       comicData.creatorId = creatorId;
-
+      console.log({ comicData });
       const comic = await comicService.createFullComic(
         comicData,
         coverFile || pageFiles[0]

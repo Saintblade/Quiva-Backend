@@ -10,6 +10,7 @@ const comicSchema = new Schema<IComicDocument>(
     description: { type: String, required: true, maxlength: 1000 },
     coverImage: { type: String, default: DEFAULT_COVER_IMAGE },
     coverImageCid: { type: String },
+    nftMetadataCid: { type: String },
     genre: { type: [String], required: true },
     tags: [String],
     chapters: [{ type: Schema.Types.ObjectId, ref: "ComicChapter" }],

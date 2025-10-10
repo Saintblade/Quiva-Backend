@@ -155,6 +155,16 @@ class PinataService {
       throw error;
     }
   }
+  static async uploadJson(data: object): Promise<PinataUploadResult> {
+    try {
+      const upload = await pinata.upload.public.json(data);
+      return upload;
+    } catch (error) {
+      console.error("Error uploading file:", error);
+
+      throw error;
+    }
+  }
   static async uploadFile(
     filePath: string
   ): Promise<{ upload: PinataUploadResult; url: string }> {
@@ -201,11 +211,9 @@ class PinataService {
         return groups[0].id;
       }
 
-      // Otherwise create it
       const newGroup = await pinata.groups.public.create({ name: groupName });
       return newGroup.id;
     } catch (error: any) {
-      // Handle "409 Conflict" gracefully
       if (error.statusCode === 409) {
         const existing = [];
         for await (const g of pinata.groups.public.list().name(groupName)) {
