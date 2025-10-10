@@ -11,6 +11,7 @@ export interface INFT {
   price: number;
   mintStatus: MintStatus;
   tokenId?: string;
+  metadataCid?: string;
   contractAddress?: string;
   maxSupply?: number;
   currentSupply?: number;

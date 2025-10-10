@@ -18,6 +18,7 @@ export interface IComic {
   title: string;
   description: string;
   coverImage?: string;
+  nftMetadataCid?: string;
   coverImageCid?: string;
   genre: string[];
   tags?: string[];
