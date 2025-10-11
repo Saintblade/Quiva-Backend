@@ -192,7 +192,7 @@ class ComicService {
     );
   }
 
-  private async attachNFTToComic(comicDoc: any, nftDetails: any) {
+  private async attachNFTToComic(comicDoc: IComicDocument, nftDetails: any) {
     const nft = await nftService.create({
       ...nftDetails,
       comicId: comicDoc._id,
@@ -204,22 +204,38 @@ class ComicService {
     comicDoc.nftId = nft._id;
     await comicDoc.save();
   }
-  private async uploadComicMetadata(comicDoc: any) {
+  private async uploadComicMetadata(comicId: string) {
+    const fullComic = await this.getComicById(comicId);
+    if (!fullComic) {
+      throw new Error(`Comic not found for metadata generation: ${comicId}`);
+    }
+
+    const chaptersMetadata = (fullComic.chapters || []).map((ch: any) => ({
+      chapterNumber: ch.chapterNumber,
+      title: ch.title,
+      pages: (ch.pages || []).map((p: any) => ({
+        pageNumber: p.pageNumber,
+        image: p.imageUrl,
+      })),
+    }));
+
     const metadata = {
-      name: comicDoc.title,
-      description: comicDoc.description,
-      image: comicDoc.coverImage,
+      name: fullComic.title,
+      description: fullComic.description,
+      image: fullComic.coverImage,
       attributes: [
-        { trait_type: "Genre", value: comicDoc.genre.join(", ") },
-        { trait_type: "Status", value: comicDoc.status },
-        { trait_type: "Chapters", value: comicDoc.chapters.length },
-        { trait_type: "Total Pages", value: comicDoc.totalPages },
+        { trait_type: "Genre", value: fullComic.genre.join(", ") },
+        { trait_type: "Status", value: fullComic.status },
+        { trait_type: "Chapters", value: fullComic.chapters.length },
+        { trait_type: "Total Pages", value: fullComic.totalPages },
       ],
+      chapters: chaptersMetadata,
     };
 
     const uploaded = await PinataService.uploadJson(metadata);
     return uploaded.cid;
   }
+
   private async createChaptersWithPages({
     chapters,
     comicId,
@@ -361,7 +377,9 @@ class ComicService {
       comicDoc.totalPages = totalPages;
 
       if (normalizedPublishType === PublishType.NFT) {
-        const metadataCid = await this.uploadComicMetadata(comicDoc);
+        const metadataCid = await this.uploadComicMetadata(
+          comicDoc._id.toString()
+        );
 
         await this.attachNFTToComic(comicDoc, {
           ...parsedNftDetails,
@@ -476,9 +494,6 @@ class ComicService {
     };
   }
 
-  /**
-   * Update comic cover image
-   */
   async updateCover(id: string, filePath?: string) {
     if (!filePath) return comicRepository.findById(id);
     const upload = await PinataService.uploadFile(filePath);
@@ -487,9 +502,6 @@ class ComicService {
     // return comicRepository.updateById(id, { coverImage: upload.secure_url });
   }
 
-  /**
-   * Update comic basic information
-   */
   async updateComic(id: string, data: Partial<TComicCreate>) {
     const comic = await comicRepository.findById(id);
     if (!comic) throw new Error("Comic not found");
