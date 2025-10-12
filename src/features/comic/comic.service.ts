@@ -12,7 +12,7 @@ import {
 } from "./comic.type";
 import { chapterRepository } from "../comic_chapter/comic_chapter.repository";
 import { pageRepository } from "../comic_page/comic_page.repository";
-import { PageContentType } from "../comic_page/comic_page.type";
+import { IComicPage, PageContentType } from "../comic_page/comic_page.type";
 import { nftService } from "../nft/nft.service";
 import { MintStatus, TNftCreate } from "../nft/nft.type";
 import PinataService from "../../lib/pinata";
@@ -213,9 +213,10 @@ class ComicService {
     const chaptersMetadata = (fullComic.chapters || []).map((ch: any) => ({
       chapterNumber: ch.chapterNumber,
       title: ch.title,
-      pages: (ch.pages || []).map((p: any) => ({
+      pages: (ch.pages || []).map((p: IComicPage) => ({
         pageNumber: p.pageNumber,
-        image: p.imageUrl,
+        imageUrl: p.imageUrl,
+        imageCid:p.imageCid
       })),
     }));
 
