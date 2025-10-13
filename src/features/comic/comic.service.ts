@@ -12,7 +12,7 @@ import {
 } from "./comic.type";
 import { chapterRepository } from "../comic_chapter/comic_chapter.repository";
 import { pageRepository } from "../comic_page/comic_page.repository";
-import { PageContentType } from "../comic_page/comic_page.type";
+import { IComicPage, PageContentType } from "../comic_page/comic_page.type";
 import { nftService } from "../nft/nft.service";
 import { MintStatus, TNftCreate } from "../nft/nft.type";
 import PinataService from "../../lib/pinata";
@@ -213,9 +213,10 @@ class ComicService {
     const chaptersMetadata = (fullComic.chapters || []).map((ch: any) => ({
       chapterNumber: ch.chapterNumber,
       title: ch.title,
-      pages: (ch.pages || []).map((p: any) => ({
+      pages: (ch.pages || []).map((p: IComicPage) => ({
         pageNumber: p.pageNumber,
-        image: p.imageUrl,
+        imageUrl: p.imageUrl,
+        imageCid:p.imageCid
       })),
     }));
 
@@ -231,7 +232,6 @@ class ComicService {
       ],
       chapters: chaptersMetadata,
     };
-
     const uploaded = await PinataService.uploadJson(metadata);
     return uploaded.cid;
   }
@@ -262,7 +262,6 @@ class ComicService {
         creatorId,
         session
       );
-
       totalPages += pageIds.length;
       chapterDoc.pages = pageIds as any;
       await chapterRepository.saveWithSession(chapterDoc, session);
@@ -339,8 +338,6 @@ class ComicService {
 
     const parsedNftDetails: TNftCreate = this.parseNftDetails(nftDetails);
 
-    console.log({ parsedNftDetails });
-
     const normalizedPublishType = this.normalizePublishType(publishType);
 
     if (normalizedPublishType === PublishType.NFT && !parsedNftDetails?.price) {
@@ -365,7 +362,6 @@ class ComicService {
         coverCid,
         session,
       });
-
       const { chapterIds, totalPages } = await this.createChaptersWithPages({
         comicId: comicDoc._id,
         creatorId: creator_id,
@@ -376,24 +372,21 @@ class ComicService {
       comicDoc.chapters = chapterIds as any;
       comicDoc.totalPages = totalPages;
 
-      if (normalizedPublishType === PublishType.NFT) {
-        const metadataCid = await this.uploadComicMetadata(
-          comicDoc._id.toString()
-        );
-
-        await this.attachNFTToComic(comicDoc, {
-          ...parsedNftDetails,
-          metadataCid,
-        });
-
-        comicDoc.nftMetadataCid = metadataCid;
-        await comicDoc.save();
-      }
-
       await comicRepository.saveWithSession(comicDoc, session);
       await session.commitTransaction();
       session.endSession();
 
+      if (normalizedPublishType === PublishType.NFT) {
+        const metadataCid = await this.uploadComicMetadata(
+          comicDoc._id.toString()
+        );
+        await this.attachNFTToComic(comicDoc, {
+          ...parsedNftDetails,
+          metadataCid,
+        });
+        comicDoc.nftMetadataCid = metadataCid;
+        await comicDoc.save();
+      }
       return comicDoc;
     } catch (err) {
       await session.abortTransaction();
@@ -409,7 +402,6 @@ class ComicService {
     filters: Omit<ComicFilters, "creatorId"> = {}
   ) {
     const query = this.buildComicQuery({ ...filters, creatorId: userId });
-    console.log({ getComicsByUser_query: JSON.stringify(query) });
 
     const sortOptions = this.getSortOptions(filters.sortBy, filters.sortOrder);
     const comics = await comicRepository.getAll(
@@ -454,7 +446,6 @@ class ComicService {
 
   async getComics(limit = 20, skip = 0, filters: ComicFilters = {}) {
     const query = this.buildComicQuery(filters);
-    console.log({ getComics_query: JSON.stringify(query) });
     const sortOptions = this.getSortOptions(filters.sortBy, filters.sortOrder);
 
     const comics = await comicRepository.getAll(

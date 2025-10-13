@@ -255,6 +255,20 @@ class Repository<T extends Document> implements IRepository<T> {
       throw this.handleError(error);
     }
   }
+  async findByIdWithSession(
+    id: string,
+    session: ClientSession,
+    populateFields?: PopulateField | PopulateField[]
+  ): Promise<T | null> {
+    this.validateObjectId(id);
+    try {
+      let queryBuilder = this._model.findById(id).session(session);
+      queryBuilder = this.applyPopulate(queryBuilder, populateFields);
+      return await queryBuilder;
+    } catch (error) {
+      throw this.handleError(error);
+    }
+  }
 
   private applyPopulate(
     queryBuilder: any,
