@@ -397,3 +397,6 @@ app.listen(4000, () =>
 ```
 
 Token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjY4ZTYyNTA0NzBlOTVlOTIzY2MzOGZkOCIsInJvbGVzIjpbInJlYWRlciIsImNyZWF0b3IiLCJjcmVhdG9yIl0sImlhdCI6MTc2MDE1OTkxOCwiZXhwIjoxODg5NzU5OTE4fQ.p44sWdFN1iRdX1cRfuFdDpFjjf4swPpOcHaegzxC_nw
+
+Pinata gatway Paid version: jade-major-lobster-143.mypinata.cloud
+free version for Pinata gateway: 
