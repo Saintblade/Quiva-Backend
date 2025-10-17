@@ -24,7 +24,7 @@ const connectDB = () => __awaiter(void 0, void 0, void 0, function* () {
             serverSelectionTimeoutMS: 5000, // Timeout after 5s
             socketTimeoutMS: 45000, // Close sockets after 45s
         };
-        const db = yield mongoose_1.default.connect(mongoUri, options);
+        const db = yield mongoose_1.default.connect(mongoUri);
         console.log("✅ MongoDB Connected Successfully");
         console.log("📍 Connected to:", mongoose_1.default.connection.host);
         return db;

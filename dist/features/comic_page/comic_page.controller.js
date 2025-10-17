@@ -15,30 +15,24 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.pageController = void 0;
 const comic_page_service_1 = require("./comic_page.service");
 const ResponseHandler_1 = require("../../error/ResponseHandler");
-const claudinary_1 = __importDefault(require("../../lib/claudinary"));
-const comic_page_type_1 = require("./comic_page.type");
 const mongoose_1 = __importDefault(require("mongoose"));
 exports.pageController = {
     create(req, res) {
         return __awaiter(this, void 0, void 0, function* () {
             try {
-                const { 
-                // chapterId,
-                chapterId, pageNumber, contentType, textContent, designTemplate, } = req.body;
-                let imageUrl = undefined;
-                if (contentType === "image" && req.file) {
-                    const uploadResult = yield claudinary_1.default.uploadSingleImage(req.file.path);
-                    imageUrl = uploadResult.secure_url;
-                }
-                const page = yield comic_page_service_1.pageService.createPage({
-                    chapterId,
+                const { chapterId, pageNumber, contentType, textContent, designTemplate, } = req.body;
+                console.log({ req: req.body });
+                const chapter_id = new mongoose_1.default.Types.ObjectId(chapterId);
+                const file = req.file ? req.file.path : undefined;
+                const page = yield comic_page_service_1.pageService.createSinglePage({
+                    chapterId: chapter_id,
                     pageNumber,
                     contentType,
-                    imageUrl,
                     textContent,
                     designTemplate,
+                    filePath: file,
                 });
-                res.status(201).json(page);
+                return (0, ResponseHandler_1.ResponseHandler)(res, 201, "Page created successfully", { page });
             }
             catch (err) {
                 (0, ResponseHandler_1.ErrorHandler)(res, err.message, 400);
@@ -50,23 +44,15 @@ exports.pageController = {
             try {
                 const chapterId = req.params.chapterId;
                 const files = req.files;
-                const chapter_id = new mongoose_1.default.Types.ObjectId(chapterId);
                 if (!files || files.length === 0) {
-                    throw new Error("No files uploaded");
+                    return (0, ResponseHandler_1.ErrorHandler)(res, "No files uploaded", 400);
                 }
-                const pages = [];
-                for (let i = 0; i < files.length; i++) {
-                    const file = files[i];
-                    const uploadResult = yield claudinary_1.default.uploadSingleImage(file.path);
-                    const page = yield comic_page_service_1.pageService.createPage({
-                        chapterId: chapter_id,
-                        pageNumber: i + 1,
-                        contentType: comic_page_type_1.PageContentType.IMAGE,
-                        imageUrl: uploadResult.secure_url,
-                    });
-                    pages.push(page);
-                }
-                res.status(201).json(pages);
+                const chapter_id = new mongoose_1.default.Types.ObjectId(chapterId);
+                const filePaths = files.map((f) => f.path);
+                const pages = yield comic_page_service_1.pageService.createMultiplePages(chapter_id.toString(), filePaths);
+                return (0, ResponseHandler_1.ResponseHandler)(res, 201, "Pages uploaded successfully", {
+                    pages,
+                });
             }
             catch (err) {
                 (0, ResponseHandler_1.ErrorHandler)(res, err.message, 400);
@@ -78,7 +64,7 @@ exports.pageController = {
             try {
                 const page = yield comic_page_service_1.pageService.getPageById(req.params.id);
                 if (!page)
-                    return res.status(404).json({ message: "Page not found" });
+                    return (0, ResponseHandler_1.ErrorHandler)(res, "Page not found", 404);
                 res.json(page);
             }
             catch (err) {
@@ -101,18 +87,9 @@ exports.pageController = {
         return __awaiter(this, void 0, void 0, function* () {
             try {
                 const { contentType, textContent, designTemplate } = req.body;
-                let imageUrl;
-                if (contentType === "image" && req.file) {
-                    const uploadResult = yield claudinary_1.default.uploadSingleImage(req.file.path);
-                    imageUrl = uploadResult.secure_url;
-                }
-                const page = yield comic_page_service_1.pageService.updatePage(req.params.id, {
-                    contentType,
-                    textContent,
-                    designTemplate,
-                    imageUrl,
-                });
-                res.json(page);
+                const file = req.file ? req.file.path : undefined;
+                const page = yield comic_page_service_1.pageService.updatePageWithUpload(req.params.id, { contentType, textContent, designTemplate }, file);
+                return (0, ResponseHandler_1.ResponseHandler)(res, 200, "Page updated successfully", { page });
             }
             catch (err) {
                 (0, ResponseHandler_1.ErrorHandler)(res, err.message, 400);
@@ -123,7 +100,7 @@ exports.pageController = {
         return __awaiter(this, void 0, void 0, function* () {
             try {
                 yield comic_page_service_1.pageService.deletePage(req.params.id);
-                res.json({ message: "Page deleted" });
+                return (0, ResponseHandler_1.ResponseHandler)(res, 200, "Page deleted successfully");
             }
             catch (err) {
                 (0, ResponseHandler_1.ErrorHandler)(res, err.message, 400);

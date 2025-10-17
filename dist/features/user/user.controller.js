@@ -23,7 +23,7 @@ const getWalletMessage = (req, res) => __awaiter(void 0, void 0, void 0, functio
         if (!walletAddress) {
             return (0, ResponseHandler_1.ErrorHandler)(res, "Wallet address is required", 400);
         }
-        const user = yield user_service_1.userService.verifyWallet(walletAddress);
+        const user = yield user_service_1.userService.getOrCreateUserByWallet(walletAddress);
         const accessToken = jwt_1.default.generateAccessToken({
             id: user.id,
             roles: user.role,
@@ -49,7 +49,7 @@ const verifyWalletSignature = (req, res) => __awaiter(void 0, void 0, void 0, fu
         if (!walletAddress) {
             return (0, ResponseHandler_1.ErrorHandler)(res, "walletAddress, message, and signature are required", 400);
         }
-        const user = yield user_service_1.userService.verifyWallet(walletAddress);
+        const user = yield user_service_1.userService.getOrCreateUserByWallet(walletAddress);
         const accessToken = jwt_1.default.generateAccessToken({
             id: user.id,
             roles: user.role,
@@ -138,7 +138,7 @@ exports.deleteUser = deleteUser;
 const becomeCreator = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const user = yield user_service_1.userService.becomeCreator(Object.assign({ userId: req.params.id }, req.body));
-        return (0, ResponseHandler_1.ResponseHandler)(res, 200, "User deleted successfully", user);
+        return (0, ResponseHandler_1.ResponseHandler)(res, 200, "Creator role successfully assigned", user);
     }
     catch (error) {
         (0, ResponseHandler_1.ErrorHandler)(res, error.message, 400);

@@ -77,6 +77,7 @@ const router = (0, express_1.Router)();
  *       400:
  *         description: Bad request
  *
+ * /api/comic_chapter/all:
  *   get:
  *     summary: Get all comic chapters
  *     tags: [ComicChapters]
@@ -191,7 +192,7 @@ const router = (0, express_1.Router)();
 router.get("/", (req, res) => {
     res.send("comic chapter home");
 });
-router.get("/", comic_chapter_controller_1.chapterController.getAll);
+router.get("/all", comic_chapter_controller_1.chapterController.getAll);
 router.get("/comic/:comicId", comic_chapter_controller_1.chapterController.getByComic);
 router.get("/:id", comic_chapter_controller_1.chapterController.getOne);
 router.post("/", auth_1.auth, (0, verifyRole_1.verifyRole)(user_type_1.Roles.CREATOR), multer_1.default.uploadMultiple("imageFile", 20), comic_chapter_controller_1.chapterController.create);

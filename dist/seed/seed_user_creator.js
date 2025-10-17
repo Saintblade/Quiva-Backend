@@ -14,6 +14,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 const dotenv_1 = __importDefault(require("dotenv"));
 dotenv_1.default.config();
+const db_1 = __importDefault(require("../config/db"));
 const user_model_1 = require("./../features/user/user.model");
 const comic_model_1 = __importDefault(require("./../features/comic/comic.model"));
 const comic_chapter_model_1 = require("./../features/comic_chapter/comic_chapter.model");
@@ -21,11 +22,26 @@ const comic_page_model_1 = require("./../features/comic_page/comic_page.model");
 const user_type_1 = require("./../features/user/user.type");
 const comic_type_1 = require("./../features/comic/comic.type");
 const comic_page_type_1 = require("../features/comic_page/comic_page.type");
-const db_1 = __importDefault(require("../config/db"));
+const nft_type_1 = require("../features/nft/nft.type");
 function seed() {
     return __awaiter(this, void 0, void 0, function* () {
         try {
             yield (0, db_1.default)();
+            // const comics = await ComicModel.find({});
+            // for (const comic of comics) {
+            //   const newGenre = (comic.genre || [])
+            //     .flatMap((g: string) => g.split(","))
+            //     .map((v: string) => v.trim())
+            //     .filter(Boolean);
+            //   const newTags = (comic.tags || [])
+            //     .flatMap((t: string) => t.split(","))
+            //     .map((v: string) => v.trim())
+            //     .filter(Boolean);
+            //   comic.genre = newGenre;
+            //   comic.tags = newTags;
+            //   await comic.save();
+            // }
+            // console.log("Migration completed");
             yield user_model_1.UserModel.deleteMany({});
             yield comic_model_1.default.deleteMany({});
             yield comic_chapter_model_1.ComicChapterModel.deleteMany({});
@@ -41,7 +57,7 @@ function seed() {
                     verified: true,
                 },
             });
-            console.log("✅ Seeded user:", user.walletAddress);
+            console.log("Seeded user:", user.walletAddress);
             const coverImage = "https://avatar.iran.liara.run/public";
             const comicsData = [
                 { title: "Free Comic 1", publishType: comic_type_1.PublishType.FREE },
@@ -65,7 +81,8 @@ function seed() {
                     publishType: data.publishType,
                     nftDetails: data.publishType === comic_type_1.PublishType.NFT
                         ? {
-                            mintStatus: comic_type_1.MintStatus.PENDING,
+                            price: 10,
+                            mintStatus: nft_type_1.MintStatus.PENDING,
                             tokenId: undefined,
                             contractAddress: undefined,
                             maxSupply: 100,
@@ -77,14 +94,12 @@ function seed() {
                     likes: 0,
                     publishedAt: new Date(),
                 });
-                // Auto-create **Chapter 1** only
                 const chapter = yield comic_chapter_model_1.ComicChapterModel.create({
                     comicId: comic._id,
                     chapterNumber: 1,
                     title: `${data.title} - Chapter 1`,
                     pages: [],
                 });
-                // Create 5 pages (mix of image/text)
                 const pages = [];
                 for (let pg = 1; pg <= 5; pg++) {
                     const page = yield comic_page_model_1.ComicPageModel.create({
@@ -92,7 +107,7 @@ function seed() {
                         pageNumber: pg,
                         contentType: pg % 2 === 0 ? comic_page_type_1.PageContentType.TEXT : comic_page_type_1.PageContentType.IMAGE,
                         imageUrl: pg % 2 === 0 ? undefined : coverImage,
-                        textContent: pg % 2 === 0 ? `Text content for page ${pg}` : undefined,
+                        textContent: pg % 2 === 0 ? `Text my head  content for page ${pg}` : undefined,
                     });
                     pages.push(page._id);
                 }
@@ -102,13 +117,14 @@ function seed() {
                 comic.totalPages = pages.length;
                 yield comic.save();
             }
-            console.log("🎉 Seeded 6 comics with 1 chapter and 5 pages each!");
+            console.log("Seeded 6 comics with 1 chapter and 5 pages each!");
             process.exit(0);
         }
         catch (err) {
-            console.error("❌ Seeding failed:", err);
+            console.error("Seeding failed:", err);
             process.exit(1);
         }
     });
 }
 seed();
+// migrateComics();

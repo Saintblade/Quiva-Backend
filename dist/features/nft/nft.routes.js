@@ -1,40 +1,65 @@
 "use strict";
-var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    var desc = Object.getOwnPropertyDescriptor(m, k);
-    if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
-      desc = { enumerable: true, get: function() { return m[k]; } };
-    }
-    Object.defineProperty(o, k2, desc);
-}) : (function(o, m, k, k2) {
-    if (k2 === undefined) k2 = k;
-    o[k2] = m[k];
-}));
-var __setModuleDefault = (this && this.__setModuleDefault) || (Object.create ? (function(o, v) {
-    Object.defineProperty(o, "default", { enumerable: true, value: v });
-}) : function(o, v) {
-    o["default"] = v;
-});
-var __importStar = (this && this.__importStar) || (function () {
-    var ownKeys = function(o) {
-        ownKeys = Object.getOwnPropertyNames || function (o) {
-            var ar = [];
-            for (var k in o) if (Object.prototype.hasOwnProperty.call(o, k)) ar[ar.length] = k;
-            return ar;
-        };
-        return ownKeys(o);
-    };
-    return function (mod) {
-        if (mod && mod.__esModule) return mod;
-        var result = {};
-        if (mod != null) for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
-        __setModuleDefault(result, mod);
-        return result;
-    };
-})();
 Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
-const controller = __importStar(require("./nft.controller"));
+const nft_controller_1 = require("./nft.controller");
 const router = (0, express_1.Router)();
-router.get('/', controller.first);
+const controller = new nft_controller_1.NftController();
+/**
+ * @swagger
+ * /nfts:
+ *   post:
+ *     summary: Create a new NFT
+ *     tags: [NFT]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             $ref: '#/components/schemas/NFTCreate'
+ *     responses:
+ *       201:
+ *         description: NFT created
+ */
+router.post("/", controller.create);
+/**
+ * @swagger
+ * /nfts/comic/{comicId}:
+ *   get:
+ *     summary: Get NFT by comicId
+ *     tags: [NFT]
+ *     parameters:
+ *       - in: path
+ *         name: comicId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: NFT found
+ */
+router.get("/comic/:comicId", controller.findByComic);
+/**
+ * @swagger
+ * /nfts/{id}:
+ *   get:
+ *     summary: Get NFT by ID
+ *     tags: [NFT]
+ */
+router.get("/:id", controller.findById);
+/**
+ * @swagger
+ * /nfts/comic/{comicId}:
+ *   patch:
+ *     summary: Update NFT by comicId
+ *     tags: [NFT]
+ */
+router.patch("/comic/:comicId", controller.updateByComic);
+/**
+ * @swagger
+ * /nfts/{id}:
+ *   patch:
+ *     summary: Update NFT by nftId
+ *     tags: [NFT]
+ */
+router.patch("/:id", controller.updateById);
 exports.default = router;

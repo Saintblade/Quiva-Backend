@@ -24,15 +24,23 @@ class CloudinaryService {
     static uploadSingleImage(filePath) {
         return __awaiter(this, void 0, void 0, function* () {
             try {
+                if (!fs_1.default.existsSync(filePath))
+                    throw new Error(`File not found: ${filePath}`);
+                const fileSize = fs_1.default.statSync(filePath).size;
+                if (fileSize > 10 * 1024 * 1024)
+                    throw new Error("File size exceeds 10MB limit");
                 const result = yield cloudinary_1.v2.uploader.upload(filePath, {
                     resource_type: "auto",
+                    // resource_type: "image",
+                    // timeout: 120000,
+                    // folder: "uploads",
                 });
                 fs_1.default.unlinkSync(filePath);
                 console.log(`✅ Uploaded: ${result.secure_url}`);
                 return result;
             }
             catch (error) {
-                console.error("❌ Error uploading image:", error);
+                console.error(" Error uploading image:", error);
                 throw error;
             }
         });

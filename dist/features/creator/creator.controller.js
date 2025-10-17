@@ -42,10 +42,16 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.first = void 0;
+exports.checkApproveCreator = exports.creatorApproval = void 0;
 const creatorService = __importStar(require("./creator.service"));
-const first = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
-    const result = yield creatorService.creatorService();
+const creatorApproval = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    // const result = await creatorService.creatorService();
+    const result = yield creatorService.approveCreator(req, res);
     res.status(200).json(result);
 });
-exports.first = first;
+exports.creatorApproval = creatorApproval;
+const checkApproveCreator = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const result = yield creatorService.checkIfCreatorApproved(req, res);
+    res.status(200).json(result);
+});
+exports.checkApproveCreator = checkApproveCreator;

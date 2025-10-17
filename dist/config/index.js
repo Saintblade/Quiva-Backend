@@ -22,8 +22,8 @@ exports.config = {
     auth: {
         jwtSecret: process.env.JWT_SECRET || 'development-secret',
         refreshSecret: process.env.REFRESH_TOKEN_SECRET || 'refresh-secret',
-        jwtExpiry: '1500d',
-        refreshExpiry: '1500d',
+        jwtExpiry: '15m',
+        refreshExpiry: '7d',
         otpExpiry: 10, // minutes
         otpResendCooldown: 60 // seconds
     },

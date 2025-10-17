@@ -28,6 +28,21 @@ class UserService {
             return user_repository_1.default.create(data);
         });
     }
+    getOrCreateUserByWallet(walletAddress) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const normalizedAddress = walletAddress.toLowerCase();
+            let user = yield user_repository_1.default.findByEntity({
+                walletAddress: normalizedAddress,
+            });
+            if (!user) {
+                user = yield user_repository_1.default.create({
+                    walletAddress: normalizedAddress,
+                    onboardingCompleted: true,
+                });
+            }
+            return user;
+        });
+    }
     getWalletMessage(walletAddress) {
         return __awaiter(this, void 0, void 0, function* () {
             const normalizedAddress = walletAddress.toLowerCase();

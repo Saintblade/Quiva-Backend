@@ -21,12 +21,15 @@ exports.comicController = {
     create(req, res) {
         return __awaiter(this, void 0, void 0, function* () {
             try {
-                const creatorId = req._id;
+                if (!req._id)
+                    return (0, ResponseHandler_1.ErrorHandler)(res, "Unauthorized", 401);
+                const creatorId = new mongoose_1.default.Types.ObjectId(req._id);
+                console.log({ creatorId });
                 const file = req.file;
                 const comicData = req.body.comicData
                     ? JSON.parse(req.body.comicData)
                     : req.body;
-                const comic = yield comic_service_1.comicService.createComic(Object.assign({ creatorId }, comicData), file === null || file === void 0 ? void 0 : file.path);
+                const comic = yield comic_service_1.comicService.createComic(Object.assign(Object.assign({}, comicData), { creatorId }), file === null || file === void 0 ? void 0 : file.path);
                 return (0, ResponseHandler_1.ResponseHandler)(res, 201, "Comic created successfully", { comic });
             }
             catch (err) {
@@ -39,41 +42,34 @@ exports.comicController = {
             var _a;
             try {
                 if (!req._id)
-                    return res.status(401).json({ message: "Unauthorized" });
+                    return (0, ResponseHandler_1.ErrorHandler)(res, "Unauthorized", 401);
                 const creatorId = new mongoose_1.default.Types.ObjectId(req._id);
+                console.log({ creatorId });
                 const files = req.files;
                 const coverFile = (_a = files === null || files === void 0 ? void 0 : files.coverImage) === null || _a === void 0 ? void 0 : _a[0];
                 const pageFiles = (files === null || files === void 0 ? void 0 : files.pages) || [];
                 if (!pageFiles.length) {
-                    return res
-                        .status(400)
-                        .json({ message: "At least one page image is required" });
+                    return (0, ResponseHandler_1.ErrorHandler)(res, "At least one page image is required", 400);
                 }
-                const chapters = [
-                    {
-                        chapterNumber: 1,
-                        title: "Chapter 1",
-                        pages: pageFiles.map((file, index) => ({
-                            pageNumber: index + 1,
-                            contentType: comic_page_type_1.PageContentType.IMAGE,
-                            imageUrl: file.path,
-                        })),
-                    },
-                ];
-                const comicData = {
-                    creatorId,
-                    title: req.body.title,
-                    description: req.body.description,
-                    genre: Array.isArray(req.body.genre)
-                        ? req.body.genre
-                        : [req.body.genre],
-                    tags: Array.isArray(req.body.tags) ? req.body.tags : [req.body.tags],
-                    status: req.body.status || "draft",
-                    publishType: req.body.publishType || "free",
-                    price: req.body.price || 0,
-                    nftDetails: req.body.nftDetails || null,
-                    chapters,
-                };
+                console.log({ body: req.body });
+                const comicData = req.body.comicData
+                    ? JSON.parse(req.body.comicData)
+                    : req.body;
+                if (!comicData.chapters) {
+                    comicData.chapters = [
+                        {
+                            chapterNumber: 1,
+                            title: "Chapter 1",
+                            pages: pageFiles.map((file, index) => ({
+                                pageNumber: index + 1,
+                                contentType: comic_page_type_1.PageContentType.IMAGE,
+                                imageUrl: file.path,
+                            })),
+                        },
+                    ];
+                }
+                comicData.creatorId = creatorId;
+                console.log({ comicData });
                 const comic = yield comic_service_1.comicService.createFullComic(comicData, coverFile || pageFiles[0]);
                 return (0, ResponseHandler_1.ResponseHandler)(res, 201, "Comic created successfully", { comic });
             }
@@ -86,7 +82,7 @@ exports.comicController = {
         return __awaiter(this, void 0, void 0, function* () {
             try {
                 const userId = req._id;
-                const limit = Number(req.query.limit) || 20;
+                const limit = Number(req.query.limit) || 50;
                 const skip = Number(req.query.skip) || 0;
                 const comics = yield comic_service_1.comicService.getComicsByUser(userId, limit, skip);
                 return (0, ResponseHandler_1.ResponseHandler)(res, 200, "Comics by user fetched successfully", {
@@ -114,9 +110,25 @@ exports.comicController = {
     getAll(req, res) {
         return __awaiter(this, void 0, void 0, function* () {
             try {
-                const limit = Number(req.query.limit) || 20;
+                // Pagination parameters
+                const limit = Number(req.query.limit) || 200;
                 const skip = Number(req.query.skip) || 0;
-                const comics = yield comic_service_1.comicService.getComics(limit, skip);
+                const search = req.query.search;
+                const genre = req.query.genre;
+                const publishType = req.query.publishType;
+                const status = req.query.status;
+                const tags = req.query.tags;
+                const sortBy = req.query.sortBy;
+                const sortOrder = req.query.sortOrder;
+                const comics = yield comic_service_1.comicService.getComics(limit, skip, {
+                    genre,
+                    publishType,
+                    search,
+                    sortBy,
+                    sortOrder,
+                    status,
+                    tags,
+                });
                 return (0, ResponseHandler_1.ResponseHandler)(res, 200, "All comics fetched", { comics });
             }
             catch (err) {

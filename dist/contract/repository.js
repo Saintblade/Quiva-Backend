@@ -25,12 +25,12 @@ class Repository {
         });
     }
     getAll(selectField_1, query_1, populateFields_1) {
-        return __awaiter(this, arguments, void 0, function* (selectField, query, populateFields, limit = 20, skip = 0) {
+        return __awaiter(this, arguments, void 0, function* (selectField, query, populateFields, limit = 20, skip = 0, sort = { createdAt: -1 }) {
             try {
                 const fieldsToSelect = this.formatSelectFields(selectField);
                 let queryBuilder = this._model
                     .find(query || {})
-                    .sort({ createdAt: -1 })
+                    .sort(sort)
                     .select(fieldsToSelect)
                     .limit(limit)
                     .skip(skip);
@@ -224,6 +224,34 @@ class Repository {
         return __awaiter(this, void 0, void 0, function* () {
             try {
                 return yield doc.save({ session });
+            }
+            catch (error) {
+                throw this.handleError(error);
+            }
+        });
+    }
+    updateWithSession(id, update, session) {
+        return __awaiter(this, void 0, void 0, function* () {
+            this.validateObjectId(id);
+            try {
+                return yield this._model.findByIdAndUpdate(id, update, {
+                    new: true,
+                    runValidators: true,
+                    session,
+                });
+            }
+            catch (error) {
+                throw this.handleError(error);
+            }
+        });
+    }
+    findByIdWithSession(id, session, populateFields) {
+        return __awaiter(this, void 0, void 0, function* () {
+            this.validateObjectId(id);
+            try {
+                let queryBuilder = this._model.findById(id).session(session);
+                queryBuilder = this.applyPopulate(queryBuilder, populateFields);
+                return yield queryBuilder;
             }
             catch (error) {
                 throw this.handleError(error);

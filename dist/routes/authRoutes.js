@@ -39,7 +39,7 @@ const authLimiter = (0, express_rate_limit_1.default)({
  *       429:
  *         description: Too many attempts
  */
-router.post('/email/send-otp', authLimiter, auth_controller_1.default.sendEmailOTP);
+router.post('/email/send-otp', auth_controller_1.default.sendEmailOTP);
 /**
  * @openapi
  * /api/auth/email/verify-otp:
@@ -68,7 +68,7 @@ router.post('/email/send-otp', authLimiter, auth_controller_1.default.sendEmailO
  *       429:
  *         description: Too many attempts
  */
-router.post('/email/verify-otp', authLimiter, auth_controller_1.default.verifyEmailOTP);
+router.post('/email/verify-otp', auth_controller_1.default.verifyEmailOTP);
 /**
  * @openapi
  * /api/auth/wallet/message:

@@ -36,5 +36,6 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const express_1 = require("express");
 const controller = __importStar(require("./creator.controller"));
 const router = (0, express_1.Router)();
-router.get('/', controller.first);
+router.post('/approve-creator', controller.creatorApproval);
+router.get('/check-approval/:address', controller.checkApproveCreator);
 exports.default = router;

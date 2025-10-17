@@ -52,6 +52,7 @@ const comicPageSchema = new mongoose_1.Schema({
         default: comic_page_type_1.PageContentType.IMAGE,
     },
     imageUrl: { type: String },
+    imageCid: { type: String },
     textContent: { type: String },
     designTemplate: { type: String },
 }, { timestamps: true });

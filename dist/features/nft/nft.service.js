@@ -10,7 +10,32 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.nftService = void 0;
-const nftService = () => __awaiter(void 0, void 0, void 0, function* () {
-    return { message: 'Nft service works!' };
-});
-exports.nftService = nftService;
+const nft_repository_1 = require("./nft.repository");
+class NftService {
+    create(data) {
+        return __awaiter(this, void 0, void 0, function* () {
+            return nft_repository_1.nftRepository.create(data);
+        });
+    }
+    findNftByComic(comicId) {
+        return __awaiter(this, void 0, void 0, function* () {
+            return nft_repository_1.nftRepository.findByEntity({ comicId });
+        });
+    }
+    findNftById(id) {
+        return __awaiter(this, void 0, void 0, function* () {
+            return nft_repository_1.nftRepository.findByEntity({ _id: id });
+        });
+    }
+    updateByComic(comicId, data) {
+        return __awaiter(this, void 0, void 0, function* () {
+            return nft_repository_1.nftRepository.updateOne({ comicId }, data);
+        });
+    }
+    updateByNftById(nftId, data) {
+        return __awaiter(this, void 0, void 0, function* () {
+            return nft_repository_1.nftRepository.updateById(nftId, data);
+        });
+    }
+}
+exports.nftService = new NftService();
