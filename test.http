@@ -277,9 +277,10 @@ Authorization: {{token}}
 DELETE {{PORT}}/comic_page/:id
 Authorization: {{token}}
 
+###
+GET  {{PORT}}/comics
+Authorization: {{token}}
 
-
-# [  
-#{    "chapterNumber": 1,    "title": "Start",    "pages": [      { "pageNumber": 1, "contentType": "image" },
-# { "pageNumber": 2, "contentType": "text", "textContent": "Hello world" }    ]  }, 
-# {    "chapterNumber": 2,    "title": "Middle",    "pages": [      { "pageNumber": 1, "contentType": "image" }    ]  }]
+###
+GET  {{PORT}}/nfts
+Authorization: {{token}}

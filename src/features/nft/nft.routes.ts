@@ -3,6 +3,21 @@ import { NftController } from "./nft.controller";
 
 const router = Router();
 const controller = new NftController();
+
+router.get("/", (req, res) => {
+  res.send("nft");
+});
+
+/**
+ * @swagger
+ * /nfts/all:
+ *   get:
+ *     summary: Get all NFT
+ *     tags: [NFT]
+ */
+
+router.get("/all", controller.getAllNft);
+
 /**
  * @swagger
  * /nfts:
@@ -46,6 +61,7 @@ router.get("/comic/:comicId", controller.findByComic);
  *     tags: [NFT]
  */
 router.get("/:id", controller.findById);
+
 /**
  * @swagger
  * /nfts/comic/{comicId}:

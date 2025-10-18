@@ -515,7 +515,6 @@ class ComicService {
     const comic = await comicRepository.findById(id);
     if (!comic) throw new Error("Comic not found");
 
-    // Update basic fields
     const basicFields: Array<keyof TComicCreate> = [
       "title",
       "description",
