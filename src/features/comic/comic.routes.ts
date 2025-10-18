@@ -521,7 +521,7 @@ router.get("/preview/:comicId", comicController.getOneByPreview);
  * @swagger
  * /api/comics/paid/{comicId}:
  *   get:
- *     summary: Get a single comic by ID with full details
+ *     summary: Get a single comic by ID with full details but must have paid 
  *     tags: [Comics]
  *     parameters:
  *       - in: path
