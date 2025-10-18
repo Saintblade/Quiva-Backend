@@ -101,10 +101,32 @@ export const comicController = {
       ErrorHandler(res, err.message, 400);
     }
   },
+  async getOneByPreview(req: Request, res: Response) {
+    try {
+      const { comicId } = req.params;
+      const comic = await comicService.getComicPreviewById(comicId);
+      if (!comic) return res.status(404).json({ message: "Comic not found" });
+
+      return ResponseHandler(res, 200, "Comic preview fetched", { comic });
+    } catch (err: any) {
+      ErrorHandler(res, err.message, 400);
+    }
+  },
+  async getPaidComicById(req: AuthRequest, res: Response) {
+    try {
+      const userId = new mongoose.Types.ObjectId(req._id).toString();
+      const { comicId } = req.params;
+      const comic = await comicService.getPaidComicById(comicId, userId);
+      if (!comic) return res.status(404).json({ message: "Comic not found" });
+
+      return ResponseHandler(res, 200, "Comic preview fetched", { comic });
+    } catch (err: any) {
+      ErrorHandler(res, err.message, 400);
+    }
+  },
 
   async getAll(req: Request, res: Response) {
     try {
-      // Pagination parameters
       const limit = Number(req.query.limit) || 200;
       const skip = Number(req.query.skip) || 0;
 

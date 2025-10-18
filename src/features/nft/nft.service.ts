@@ -5,6 +5,9 @@ class NftService {
   async create(data: TNftCreate) {
     return nftRepository.create(data);
   }
+  async getAllNft() {
+    return await nftRepository.getAll();
+  }
   async findNftByComic(comicId: string) {
     return nftRepository.findByEntity({ comicId });
   }
