@@ -16,6 +16,7 @@ import { IComicPage, PageContentType } from "../comic_page/comic_page.type";
 import { nftService } from "../nft/nft.service";
 import { MintStatus, TNftCreate } from "../nft/nft.type";
 import PinataService from "../../lib/pinata";
+import { transactionService } from "../transaction/transaction.service";
 
 class ComicService {
   private normalizePublishType(publishType?: string): PublishType {
@@ -443,8 +444,8 @@ class ComicService {
       },
     ]);
   }
-  async getComicPreviewById(id: string) {
-    const comic = await comicRepository.findById(id, [
+  async getComicPreviewById(comicId: string) {
+    const comic = await comicRepository.findById(comicId, [
       { path: "creatorId", select: "username avatar" },
       { path: "nftId" },
       {
@@ -461,6 +462,19 @@ class ComicService {
 
     return comic;
   }
+  async getPaidComicById(comicId: string, userId: string) {
+    const comic = await comicRepository.findById(comicId, [
+      { path: "chapters", populate: { path: "pages" } },
+    ]);
+
+    if (!comic) throw new Error("Comic not found");
+    if (comic.publishType === PublishType.NFT) {
+      const hasPaid = await transactionService.hasPurchasedNft(comicId, userId);
+      if (!hasPaid) throw new Error("Payment required to access this comic");
+    }
+
+    return comic;
+  }
 
   async getComics(limit = 20, skip = 0, filters: ComicFilters = {}) {
     const query = this.buildComicQuery(filters);
@@ -470,8 +484,7 @@ class ComicService {
       undefined,
       { ...query },
       [
-        { path: "creatorId", select: "username avatar"},
-        { path: "nftId" },
+        { path: "creatorId", select: "username avatar" },
         {
           path: "chapters",
           select: "title totalPages chapterNumber createdAt",
@@ -488,15 +501,23 @@ class ComicService {
       sortOptions
     );
 
+    const filtered = comics.map((comic) => {
+      const c = comic.toObject();
+      if (c.publishType === PublishType.NFT) {
+        c.chapters = c.chapters?.map((ch: any) => ({ ...ch, pages: [] }));
+      }
+      return c;
+    });
+
     const total = await comicRepository.count(query);
 
     return {
-      data: comics,
+      data: filtered,
       pagination: {
         total,
         limit,
         skip,
-        hasMore: skip + comics.length < total,
+        hasMore: skip + filtered.length < total,
         currentPage: Math.floor(skip / limit) + 1,
         totalPages: Math.ceil(total / limit),
       },
