@@ -1,9 +1,4 @@
-import {
-  Request,
-  Response,
-  NextFunction,
-  RequestHandler,
-} from "express";
+import { Request, Response, NextFunction, RequestHandler } from "express";
 import { JsonWebTokenError, TokenExpiredError } from "jsonwebtoken";
 import JwtService from "../lib/jwt";
 
@@ -19,8 +14,8 @@ export const auth: RequestHandler = (
 ): void => {
   try {
     const authHeader = req.headers.authorization;
+    console.log({ authHeader });
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
-      // Throw instead of responding
       const err = new Error("Access denied, no token provided!");
       (err as any).statusCode = 401;
       throw err;

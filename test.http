@@ -10,7 +10,7 @@
 @id_uer=68d786248f18c666d989d017
 @comic__id=68d95426a188ec826afa9824
 ### HOME
-GET {{PORT_2}}
+GET {{PORT_2}}/heath
 Authorization: {{token}}
 
 ### USER HOME pass
@@ -20,7 +20,7 @@ Authorization: {{token}}
 
 ### WALLET LOGIN / REGISTER pass
 # @name wallet_message
-POST {{PORT}}/wallet/message
+POST {{PORT}}/auth/wallet/message
 Content-Type: {{Json}}
 
 {
@@ -33,7 +33,7 @@ Content-Type: {{Json}}
 
 ### pass
 # @name wallet_auth
-POST {{PORT}}/wallet/verify
+POST {{PORT}}/auth/wallet/verify
 Content-Type: {{Json}}
 Authorization: {{token}}
 
@@ -53,7 +53,7 @@ Authorization: {{token}}
 @userId={{wallet_auth.response.body.data.user._id}}
 # @token = Bearer
 ### Create user no need for now
-POST {{PORT}}/
+POST {{PORT}}/auth
 Content-Type: {{Json}}
 
 {
@@ -64,15 +64,15 @@ Content-Type: {{Json}}
 }
 
 ### Get user by id
-GET {{PORT}}/{{userId}}
+GET {{PORT}}/auth/{{userId}}
 Authorization: {{token}}
 
 ### Get All Users in the app
-GET {{PORT}}/
+GET {{PORT}}/auth
 Authorization: {{token}}
 
 ### Update user details
-PUT {{PORT}}/{{userId}}
+PUT {{PORT}}/auth/{{userId}}
 Content-Type: {{Json}}
 Authorization: {{token}}
 
@@ -82,11 +82,11 @@ Authorization: {{token}}
 }
 
 ### Delete user
-DELETE {{PORT}}/{{userId}}
+DELETE {{PORT}}/auth/{{userId}}
 Authorization: {{token}}
 
 ### USER PROFILE to be update
-PUT {{PORT}}/{{userId}}/profile
+PUT {{PORT}}/auth/{{userId}}/profile
 Content-Type: {{Json}}
 Authorization: {{token}}
 
@@ -94,11 +94,11 @@ Authorization: {{token}}
   "displayName": "New Display Name",
   "bio": "My bio",
   "avatar": "https://avatar.iran.liara.run/public/avatar.png",
-  "banner": "https://avatar.iran.liara.run/public/avatar.png",
+  "banner": "https://avatar.iran.liara.run/public/avatar.png"
 }
 
 ### Update email
-PUT {{PORT}}/{{userId}}/email
+PUT {{PORT}}/auth/{{userId}}/email
 Content-Type: {{Json}}
 Authorization: {{token}}
 
@@ -107,7 +107,7 @@ Authorization: {{token}}
 }
 
 ### update user name
-PUT {{PORT}}/{{userId}}/username
+PUT {{PORT}}/auth/{{userId}}/username
 Content-Type: {{Json}}
 Authorization: {{token}}
 
@@ -116,7 +116,7 @@ Authorization: {{token}}
 }
 
 ### Become a creator
-PUT {{PORT}}/{{userId}}/become-creator
+PUT {{PORT}}/auth/{{userId}}/become-creator
 Content-Type: {{Json}}
 Authorization: {{token}}
 
@@ -282,5 +282,20 @@ GET  {{PORT}}/comics
 Authorization: {{token}}
 
 ###
-GET  {{PORT}}/nfts
+GET http://localhost:5000/api/nfts/all
 Authorization: {{token}}
+
+
+
+### Create Transaction
+POST  {{PORT}}/transactions
+Content-Type: {{Json}}
+Authorization: {{token}}
+
+{
+  "comicId": "68ec93a5c067eb84a3f21f12",
+  "walletAddress": "0x00F8965CB51DB64276230F43602589941B9c8C5F",
+  "txHash": "0x00F8965CB51DB64276230F43602589941B9c8C5waw",
+  "price": 10,
+  "currency": "ETH"
+}

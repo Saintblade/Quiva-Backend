@@ -114,7 +114,6 @@ export const comicController = {
 
   async getAll(req: Request, res: Response) {
     try {
-      // Pagination parameters
       const limit = Number(req.query.limit) || 200;
       const skip = Number(req.query.skip) || 0;
 

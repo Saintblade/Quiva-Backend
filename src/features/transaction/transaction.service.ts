@@ -12,21 +12,25 @@ class TransactionService {
     );
   }
   async createTransaction(data: TTransactionCreate) {
-    return await transactionRepository.create(data);
+    const payload = {
+      ...data,
+      status: ITransactionStatus.SUCCESS,
+    };
+    return await transactionRepository.create(payload);
   }
 
-  async hasPurchased(comicId: string, walletAddress: string) {
+  async hasPurchased(comicId: string, buyerId: string) {
     return transactionRepository.exists({
       comicId,
-      walletAddress: walletAddress.toLowerCase(),
+      buyerId,
       status: ITransactionStatus.SUCCESS,
     });
   }
 
-  async getUserPurchases(walletAddress: string) {
+  async getUserLastPurchase(buyerId: string) {
     return transactionRepository.findByEntity(
       {
-        walletAddress: walletAddress.toLowerCase(),
+        buyerId,
         status: ITransactionStatus.SUCCESS,
       },
       undefined,

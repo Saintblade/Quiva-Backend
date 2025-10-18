@@ -11,7 +11,7 @@ export interface ITransaction {
   comicId: mongoose.Types.ObjectId;
   walletAddress: string;
   nftId: mongoose.Types.ObjectId;
-  txHash: string;
+  txHash?: string;
   price: number;
   currency: string;
   status: ITransactionStatus;
@@ -28,5 +28,5 @@ export type TTransactionRead = Omit<ITransaction, "createdAt">;
 
 export type TTransactionCreate = Omit<
   ITransaction,
-  "createdAt" | "updatedAt" | "_id"
+  "createdAt" | "updatedAt" | "_id" | "purchasedAt" | "status"
 >;

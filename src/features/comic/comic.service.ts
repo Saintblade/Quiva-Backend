@@ -470,7 +470,7 @@ class ComicService {
       undefined,
       { ...query },
       [
-        { path: "creatorId", select: "username avatar" },
+        { path: "creatorId", select: "username avatar"},
         { path: "nftId" },
         {
           path: "chapters",
