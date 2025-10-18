@@ -216,7 +216,7 @@ class ComicService {
       pages: (ch.pages || []).map((p: IComicPage) => ({
         pageNumber: p.pageNumber,
         imageUrl: p.imageUrl,
-        imageCid:p.imageCid
+        imageCid: p.imageCid,
       })),
     }));
 
@@ -442,6 +442,24 @@ class ComicService {
         },
       },
     ]);
+  }
+  async getComicPreviewById(id: string) {
+    const comic = await comicRepository.findById(id, [
+      { path: "creatorId", select: "username avatar" },
+      { path: "nftId" },
+      {
+        path: "chapters",
+        select: "title totalPages chapterNumber createdAt",
+        options: { sort: { chapterNumber: 1 }, limit: 1 },
+        populate: {
+          path: "pages",
+          select: "pageNumber imageUrl",
+          options: { sort: { pageNumber: 1 }, limit: 1 },
+        },
+      },
+    ]);
+
+    return comic;
   }
 
   async getComics(limit = 20, skip = 0, filters: ComicFilters = {}) {
