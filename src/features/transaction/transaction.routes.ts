@@ -17,6 +17,8 @@ const router = Router();
  *   get:
  *     summary: Get all transactions
  *     tags: [Transactions]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: query
  *         name: limit
@@ -31,12 +33,6 @@ const router = Router();
  *     responses:
  *       200:
  *         description: List of all transactions
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/Transaction'
  */
 router.get("/", auth, transactionController.getAllTransaction);
 
@@ -79,7 +75,7 @@ router.post("/", auth, transactionController.createTransaction);
 
 /**
  * @swagger
- * /api/transactions/user/purchase:
+ * /api/transactions/user/last_purchase:
  *   get:
  *     summary: Get all successful purchases by a user
  *     tags: [Transactions]
@@ -89,11 +85,47 @@ router.post("/", auth, transactionController.createTransaction);
  *       200:
  *         description: Successful user purchases
  */
-router.get("/user/purchase", transactionController.getUserPurchases);
+router.get("/user/last_purchase", auth, (req, res) => {
+  res.send("hello folly");
+});
+/**
+ * @swagger
+ * /api/transactions/user/verify_nft/{comicId}:
+ *   get:
+ *     summary: Check if user buy the nft
+ *     tags: [Transactions]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: comicId
+ *         schema:
+ *           type: string
+ *           required: true
+ *         description: Filter transactions by comic ID 
+ *     responses:
+ *       200:
+ *         description: All user transactions retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Transaction'
+ *       401:
+ *         description: Unauthorized — missing or invalid token
+ *       500:
+ *         description: Internal server error
+ */
+router.get(
+  "/user/verify_nft/:comicId",
+  auth,
+  transactionController.hasPurchasedNft
+);
 
 /**
  * @swagger
- * /api/transactions/user/all/status:
+ * /api/transactions/user/all:
  *   get:
  *     summary: Get all transactions by a user (any status)
  *     tags: [Transactions]
@@ -101,17 +133,29 @@ router.get("/user/purchase", transactionController.getUserPurchases);
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: All user transactions
+ *         description: All user transactions retrieved successfully
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Transaction'
+ *       401:
+ *         description: Unauthorized — missing or invalid token
+ *       500:
+ *         description: Internal server error
  */
-router.get("/user/all/status", transactionController.getAllUserPurchase);
+
+router.get("/user/all", auth, transactionController.getAllUserPurchase);
 
 /**
  * @swagger
- * /transactions/comic/{comicId}:
+ * /api/transactions/comic/{comicId}:
  *   get:
- *     summary: Get all buyers for a comic
+ *     summary: Get all buyers for a specific comic
  *     tags: [Transactions]
- * 
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: comicId
@@ -122,7 +166,7 @@ router.get("/user/all/status", transactionController.getAllUserPurchase);
  *       200:
  *         description: Buyers list
  */
-router.get("/comic/:comicId", transactionController.getBuyersByComic);
+router.get("/comic/:comicId", auth, transactionController.getBuyersByComic);
 
 /**
  * @swagger
@@ -130,6 +174,8 @@ router.get("/comic/:comicId", transactionController.getBuyersByComic);
  *   get:
  *     summary: Get transaction by blockchain transaction hash
  *     tags: [Transactions]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
  *         name: txHash
@@ -140,7 +186,7 @@ router.get("/comic/:comicId", transactionController.getBuyersByComic);
  *       200:
  *         description: Transaction details
  */
-router.get("/hash/:txHash", transactionController.getByTxHash);
+router.get("/hash/:txHash", auth, transactionController.getByTxHash);
 
 /**
  * @swagger
@@ -148,6 +194,8 @@ router.get("/hash/:txHash", transactionController.getByTxHash);
  *   put:
  *     summary: Update transaction status by txHash
  *     tags: [Transactions]
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -169,6 +217,6 @@ router.get("/hash/:txHash", transactionController.getByTxHash);
  *       400:
  *         description: Invalid status
  */
-router.put("/status", transactionController.updateStatus);
+router.put("/status", auth, transactionController.updateStatus);
 
 export default router;

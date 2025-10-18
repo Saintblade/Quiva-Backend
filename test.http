@@ -293,7 +293,7 @@ Content-Type: {{Json}}
 Authorization: {{token}}
 
 {
-  "comicId": "68ec93a5c067eb84a3f21f12",
+  "comicId": "68eca87db162651282f1ccd6",
   "walletAddress": "0x00F8965CB51DB64276230F43602589941B9c8C5F",
   "txHash": "0x00F8965CB51DB64276230F43602589941B9c8C5waw",
   "price": 10,

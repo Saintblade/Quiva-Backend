@@ -19,7 +19,7 @@ class TransactionService {
     return await transactionRepository.create(payload);
   }
 
-  async hasPurchased(comicId: string, buyerId: string) {
+  async hasPurchasedNft(comicId: string, buyerId: string) {
     return transactionRepository.exists({
       comicId,
       buyerId,
