@@ -7,6 +7,7 @@ import { Roles } from "../user/user.type";
 
 const router = Router();
 
+router.get("/", (req, res) => res.send("hello comics"));
 /**
  * @swagger
  * tags:
@@ -477,6 +478,84 @@ router.get("/all", comicController.getAll);
  *         description: Invalid comic ID
  */
 router.get("/:id", comicController.getOne);
+/**
+ * @swagger
+ * /api/comics/preview/{comicId}:
+ *   get:
+ *     summary: Get a single comic by ID with full details
+ *     tags: [Comics]
+ *     parameters:
+ *       - in: path
+ *         name: comicId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Comic ID
+ *         example: "507f1f77bcf86cd799439011"
+ *     responses:
+ *       200:
+ *         description: Comic found with chapters and pages
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 status:
+ *                   type: number
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     comic:
+ *                       $ref: '#/components/schemas/Comic'
+ *       404:
+ *         description: Comic not found
+ *       400:
+ *         description: Invalid comic ID
+ */
+router.get("/preview/:comicId", comicController.getOneByPreview);
+/**
+ * @swagger
+ * /api/comics/paid/{comicId}:
+ *   get:
+ *     summary: Get a single comic by ID with full details but must have paid 
+ *     tags: [Comics]
+ *     parameters:
+ *       - in: path
+ *         name: comicId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Comic ID
+ *         example: "507f1f77bcf86cd799439011"
+ *     responses:
+ *       200:
+ *         description: Comic found with chapters and pages
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 status:
+ *                   type: number
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     comic:
+ *                       $ref: '#/components/schemas/Comic'
+ *       404:
+ *         description: Comic not found
+ *       400:
+ *         description: Invalid comic ID
+ */
+router.get("/paid/:comicId", comicController.getPaidComicById);
 
 /**
  * @swagger

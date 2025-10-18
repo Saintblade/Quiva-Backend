@@ -27,7 +27,7 @@ const router = Router();
 
 /**
  * @swagger
- * /api/wallet/message:
+ * /api/auth/wallet/message:
  *   post:
  *     summary: Request a wallet verification message
  *     tags: [Users]
@@ -47,7 +47,7 @@ const router = Router();
  *       200:
  *         description: Returns a message to sign for wallet verification
  *
- * /api/wallet/verify:
+ * /api/auth/wallet/verify:
  *   post:
  *     summary: Verify wallet signature and login
  *     tags: [Users]
@@ -67,7 +67,7 @@ const router = Router();
  *       200:
  *         description: Returns access and refresh tokens
  *
- * /api:
+ * /api/auth:
  *   post:
  *     summary: Create a new user
  *     tags: [Users]
@@ -99,7 +99,7 @@ const router = Router();
  *       200:
  *         description: List of users
  *
- * /api/{id}:
+ * /api/auth/{id}:
  *   get:
  *     summary: Get a user by ID
  *     tags: [Users]
@@ -153,7 +153,7 @@ const router = Router();
  *       204:
  *         description: User deleted successfully
  *
- * /api/{id}/profile:
+ * /api/auth/{id}/profile:
  *   put:
  *     summary: Update user profile (avatar, banner, display name, bio)
  *     tags: [Users]
@@ -186,7 +186,7 @@ const router = Router();
  *       200:
  *         description: Profile updated successfully
  *
- * /api/{id}/email:
+ * /api/auth/{id}/email:
  *   put:
  *     summary: Update user email
  *     tags: [Users]
@@ -214,7 +214,7 @@ const router = Router();
  *       200:
  *         description: Email updated successfully
  *
- * /api/{id}/username:
+ * /api/auth/{id}/username:
  *   put:
  *     summary: Update user username
  *     tags: [Users]
@@ -242,7 +242,7 @@ const router = Router();
  *       200:
  *         description: Username updated successfully
  *
- * /api/{id}/become-creator:
+ * /api/auth/{id}/become-creator:
  *   put:
  *     summary: Upgrade user role to Creator
  *     tags: [Users]
@@ -304,6 +304,6 @@ router.put(
 router.put("/:id/email", auth, updateEmail);
 router.put("/:id/username", auth, updateUsername);
 router.put("/:id/become-creator", auth, becomeCreator);
-router.post("/auth/refresh", refreshToken);
+router.post("/refresh", refreshToken);
 
 export default router;
