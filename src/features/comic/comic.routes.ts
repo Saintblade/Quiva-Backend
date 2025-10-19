@@ -521,7 +521,7 @@ router.get("/preview/:comicId", comicController.getOneByPreview);
  * @swagger
  * /api/comics/paid/{comicId}:
  *   get:
- *     summary: Get a single comic by ID with full details but must have paid 
+ *     summary: Get a single comic by ID with full details but must have paid
  *     tags: [Comics]
  *     parameters:
  *       - in: path
@@ -614,6 +614,44 @@ router.get("/paid/:comicId", comicController.getPaidComicById);
  *         description: Comic not found
  */
 router.put("/:id", auth, verifyRole(Roles.CREATOR), comicController.update);
+
+/**
+ * @swagger
+ * /api/comics/token/{comicId}:
+ *   put:
+ *     summary: Update comic after nft is minted so we can use the token id
+ *     tags: [Comics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: comicId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               tokenId:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Comic updated successfully
+ *       400:
+ *         description: Bad request or validation error
+ *       404:
+ *         description: Comic not found
+ */
+router.put(
+  "/token/:comicId",
+  auth,
+  verifyRole(Roles.CREATOR),
+  comicController.updateTokenId
+);
 
 /**
  * @swagger

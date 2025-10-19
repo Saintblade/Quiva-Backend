@@ -162,6 +162,16 @@ export const comicController = {
       ErrorHandler(res, err.message, 400);
     }
   },
+  async updateTokenId(req: Request, res: Response) {
+    try {
+      const { comicId } = req.params;
+      const { tokenId } = req.body;
+      const comic = await comicService.updateTokenId(comicId, tokenId);
+      return ResponseHandler(res, 200, "Comic updated successfully", { comic });
+    } catch (err: any) {
+      ErrorHandler(res, err.message, 400);
+    }
+  },
 
   async updateCover(req: Request, res: Response) {
     try {
