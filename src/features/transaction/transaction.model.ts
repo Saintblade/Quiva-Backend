@@ -9,7 +9,7 @@ const transactionSchema = new mongoose.Schema<ITransactionDocument>(
     nftId: { type: Schema.Types.ObjectId, ref: "NFT" },
     txHash: { type: String },
     price: { type: Number, required: true },
-    currency: { type: String, default: "ETH" },
+    currency: { type: String, default: "HBAR" },
     status: {
       type: String,
       enum: Object.values(ITransactionStatus),
