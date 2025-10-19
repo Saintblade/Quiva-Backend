@@ -64,7 +64,7 @@ router.get("/", auth, transactionController.getAllTransaction);
  *                 type: number
  *               currency:
  *                 type: string
- *                 example: "ETH"
+ *                 example: "HBAR"
  *     responses:
  *       201:
  *         description: Transaction created successfully
@@ -102,7 +102,7 @@ router.get("/user/last_purchase", auth, (req, res) => {
  *         schema:
  *           type: string
  *           required: true
- *         description: Filter transactions by comic ID 
+ *         description: Filter transactions by comic ID
  *     responses:
  *       200:
  *         description: All user transactions retrieved successfully
