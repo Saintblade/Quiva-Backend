@@ -638,8 +638,6 @@ router.put("/:id", auth, verifyRole(Roles.CREATOR), comicController.update);
  *             properties:
  *               tokenId:
  *                 type: string
- *               description:
- *                 type: string
  *     responses:
  *       200:
  *         description: Comic updated successfully
