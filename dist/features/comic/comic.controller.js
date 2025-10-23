@@ -107,10 +107,38 @@ exports.comicController = {
             }
         });
     },
+    getOneByPreview(req, res) {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                const { comicId } = req.params;
+                const comic = yield comic_service_1.comicService.getComicPreviewById(comicId);
+                if (!comic)
+                    return res.status(404).json({ message: "Comic not found" });
+                return (0, ResponseHandler_1.ResponseHandler)(res, 200, "Comic preview fetched", { comic });
+            }
+            catch (err) {
+                (0, ResponseHandler_1.ErrorHandler)(res, err.message, 400);
+            }
+        });
+    },
+    getPaidComicById(req, res) {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                const userId = new mongoose_1.default.Types.ObjectId(req._id).toString();
+                const { comicId } = req.params;
+                const comic = yield comic_service_1.comicService.getPaidComicById(comicId, userId);
+                if (!comic)
+                    return res.status(404).json({ message: "Comic not found" });
+                return (0, ResponseHandler_1.ResponseHandler)(res, 200, "Comic preview fetched", { comic });
+            }
+            catch (err) {
+                (0, ResponseHandler_1.ErrorHandler)(res, err.message, 400);
+            }
+        });
+    },
     getAll(req, res) {
         return __awaiter(this, void 0, void 0, function* () {
             try {
-                // Pagination parameters
                 const limit = Number(req.query.limit) || 200;
                 const skip = Number(req.query.skip) || 0;
                 const search = req.query.search;
@@ -140,6 +168,19 @@ exports.comicController = {
         return __awaiter(this, void 0, void 0, function* () {
             try {
                 const comic = yield comic_service_1.comicService.updateComic(req.params.id, req.body);
+                return (0, ResponseHandler_1.ResponseHandler)(res, 200, "Comic updated successfully", { comic });
+            }
+            catch (err) {
+                (0, ResponseHandler_1.ErrorHandler)(res, err.message, 400);
+            }
+        });
+    },
+    updateTokenId(req, res) {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                const { comicId } = req.params;
+                const { tokenId } = req.body;
+                const comic = yield comic_service_1.comicService.updateTokenId(comicId, tokenId);
                 return (0, ResponseHandler_1.ResponseHandler)(res, 200, "Comic updated successfully", { comic });
             }
             catch (err) {

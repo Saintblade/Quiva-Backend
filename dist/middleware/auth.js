@@ -8,8 +8,8 @@ const jwt_1 = __importDefault(require("../lib/jwt"));
 const auth = (req, _res, next) => {
     try {
         const authHeader = req.headers.authorization;
+        console.log({ authHeader });
         if (!authHeader || !authHeader.startsWith("Bearer ")) {
-            // Throw instead of responding
             const err = new Error("Access denied, no token provided!");
             err.statusCode = 401;
             throw err;

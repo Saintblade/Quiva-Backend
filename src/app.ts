@@ -13,12 +13,40 @@ import { allowedOrigins } from "./config/allowedOrigins";
 
 const app: Application = express();
 checkConfigs();
-app.use(
-  cors({
-    origin: allowedOrigins, //process.env.CLIENT_URL || "http://localhost:3000",
-    credentials: true,
-  })
-);
+
+// const corsConfig = {
+//   origin: allowedOrigins,
+//   credentials: true,
+//   methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
+// };
+const corsConfig = {
+  origin: (origin: string | undefined, callback: any) => {
+    console.log("Incoming Origin:", origin || "No Origin Header");
+
+    if (!origin) {
+      return callback(null, true);
+    }
+
+    if (allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      console.warn(`CORS blocked for origin: ${origin}`);
+      callback(new Error("Not allowed by CORS"));
+    }
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
+};
+
+app.use(cors(corsConfig));
+
+app.use((req: Request, _res: Response, next: NextFunction) => {
+  console.log(`[${req.method}] ${req.originalUrl}`);
+  console.log(`Origin: ${req.headers.origin || "N/A"}`);
+  console.log(`Host: ${req.headers.host}`);
+  next();
+});
+
 app.use(morgan("tiny"));
 app.disable("x-powered-by");
 app.set("trust proxy", true);

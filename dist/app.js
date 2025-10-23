@@ -17,10 +17,35 @@ const errorMiddleware_1 = require("./middleware/errorMiddleware");
 const allowedOrigins_1 = require("./config/allowedOrigins");
 const app = (0, express_1.default)();
 (0, app_config_1.checkConfigs)();
-app.use((0, cors_1.default)({
-    origin: allowedOrigins_1.allowedOrigins, //process.env.CLIENT_URL || "http://localhost:3000",
+// const corsConfig = {
+//   origin: allowedOrigins,
+//   credentials: true,
+//   methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
+// };
+const corsConfig = {
+    origin: (origin, callback) => {
+        console.log("Incoming Origin:", origin || "No Origin Header");
+        if (!origin) {
+            return callback(null, true);
+        }
+        if (allowedOrigins_1.allowedOrigins.includes(origin)) {
+            callback(null, true);
+        }
+        else {
+            console.warn(`CORS blocked for origin: ${origin}`);
+            callback(new Error("Not allowed by CORS"));
+        }
+    },
     credentials: true,
-}));
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
+};
+app.use((0, cors_1.default)(corsConfig));
+app.use((req, _res, next) => {
+    console.log(`[${req.method}] ${req.originalUrl}`);
+    console.log(`Origin: ${req.headers.origin || "N/A"}`);
+    console.log(`Host: ${req.headers.host}`);
+    next();
+});
 app.use((0, morgan_1.default)("tiny"));
 app.disable("x-powered-by");
 app.set("trust proxy", true);
