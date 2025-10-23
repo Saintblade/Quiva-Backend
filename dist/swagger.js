@@ -17,6 +17,11 @@ const options = {
                 url: process.env.SWAGGER_BASE_URL || "http://localhost:5000",
             },
         ],
+        security: [
+            {
+                bearerAuth: [],
+            },
+        ],
         components: {
             securitySchemes: {
                 bearerAuth: {
@@ -128,6 +133,44 @@ const options = {
                         },
                     },
                 },
+                // ===================== TRANSACTION =====================
+                Transaction: {
+                    type: "object",
+                    properties: {
+                        _id: { type: "string" },
+                        buyerId: {
+                            type: "string",
+                            description: "Reference to the User who made the purchase",
+                        },
+                        comicId: {
+                            type: "string",
+                            description: "Reference to the Comic being purchased",
+                        },
+                        walletAddress: { type: "string" },
+                        txHash: { type: "string" },
+                        nftId: { type: "string" },
+                        price: { type: "number" },
+                        currency: { type: "string", example: "ETH" },
+                        status: { type: "string", enum: ["PENDING", "SUCCESS", "FAILED"] },
+                        purchasedAt: { type: "string", format: "date-time" },
+                        createdAt: { type: "string", format: "date-time" },
+                        updatedAt: { type: "string", format: "date-time" },
+                    },
+                    example: {
+                        _id: "64ff1a2b3c4d5e6789f01234",
+                        buyerId: "64ff1a2b3c4d5e6789f05678",
+                        comicId: "64ff1a2b3c4d5e6789f09876",
+                        walletAddress: "0x00F8965CB51DB64276230F43602589941B9c8C5F",
+                        txHash: "0xABCDEF1234567890",
+                        nftId: "64ff1a2b3c4d5e6789f04321",
+                        price: 0.1,
+                        currency: "ETH",
+                        status: "SUCCESS",
+                        purchasedAt: "2025-10-18T12:34:56.789Z",
+                        createdAt: "2025-10-18T12:34:56.789Z",
+                        updatedAt: "2025-10-18T12:34:56.789Z",
+                    },
+                },
                 // ===================== COMIC =====================
                 NFTCreate: {
                     type: "object",
@@ -214,6 +257,7 @@ const options = {
                         _id: { type: "string" },
                         username: { type: "string" },
                         avatar: { type: "string" },
+                        walletAddress: { type: "string" },
                     },
                 },
                 Comic: {

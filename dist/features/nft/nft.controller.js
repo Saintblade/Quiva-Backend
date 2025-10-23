@@ -18,28 +18,34 @@ class NftController {
             res.status(201).json(nft);
         });
     }
+    getAllNft(req, res) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const nft = yield nft_service_1.nftService.getAllNft();
+            res.json({ nft });
+        });
+    }
     findByComic(req, res) {
         return __awaiter(this, void 0, void 0, function* () {
             const nft = yield nft_service_1.nftService.findNftByComic(req.params.comicId);
-            res.json(nft);
+            res.json({ nft });
         });
     }
     findById(req, res) {
         return __awaiter(this, void 0, void 0, function* () {
             const nft = yield nft_service_1.nftService.findNftById(req.params.id);
-            res.json(nft);
+            res.json({ nft });
         });
     }
     updateByComic(req, res) {
         return __awaiter(this, void 0, void 0, function* () {
             const nft = yield nft_service_1.nftService.updateByComic(req.params.comicId, req.body);
-            res.json(nft);
+            res.json({ nft });
         });
     }
     updateById(req, res) {
         return __awaiter(this, void 0, void 0, function* () {
             const nft = yield nft_service_1.nftService.updateByNftById(req.params.id, req.body);
-            res.json(nft);
+            res.json({ nft });
         });
     }
 }
