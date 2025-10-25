@@ -4,6 +4,7 @@ import MulterService from "../../lib/multer";
 import { auth } from "../../middleware/auth";
 import { verifyRole } from "../../middleware/verifyRole";
 import { Roles } from "../user/user.type";
+import { optionalAuth } from "../../middleware/optionalAuth";
 
 const router = Router();
 
@@ -441,18 +442,20 @@ router.get("/all", comicController.getAll);
 
 /**
  * @swagger
- * /api/comics/{id}:
+ * /api/comics/{comicId}:
  *   get:
  *     summary: Get a single comic by ID with full details
  *     tags: [Comics]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
- *         name: id
+ *         name: comicId
  *         required: true
  *         schema:
  *           type: string
  *         description: Comic ID
- *         example: "507f1f77bcf86cd799439011"
+ *         example: "68fc814bfe045ac7e5849d83"
  *     responses:
  *       200:
  *         description: Comic found with chapters and pages
@@ -477,7 +480,7 @@ router.get("/all", comicController.getAll);
  *       400:
  *         description: Invalid comic ID
  */
-router.get("/:id", comicController.getOne);
+router.get("/:comicId", optionalAuth, comicController.getOne);
 /**
  * @swagger
  * /api/comics/preview/{comicId}:
@@ -491,7 +494,7 @@ router.get("/:id", comicController.getOne);
  *         schema:
  *           type: string
  *         description: Comic ID
- *         example: "507f1f77bcf86cd799439011"
+ *         example: "68fc814bfe045ac7e5849d83"
  *     responses:
  *       200:
  *         description: Comic found with chapters and pages
@@ -530,7 +533,7 @@ router.get("/preview/:comicId", comicController.getOneByPreview);
  *         schema:
  *           type: string
  *         description: Comic ID
- *         example: "507f1f77bcf86cd799439011"
+ *         example: "68fc814bfe045ac7e5849d83"
  *     responses:
  *       200:
  *         description: Comic found with chapters and pages

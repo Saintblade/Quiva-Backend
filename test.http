@@ -1,4 +1,5 @@
 
+@PORT_Libe =https://quiva-marketplace-backend.onrender.com/api
 @PORT = http://localhost:5000/api
 @PORT_2 = http://localhost:5000
 @Json = application/json
@@ -15,7 +16,8 @@
 
 
 ### HOME
-GET {{PORT_2}}/heath
+GET https://quiva-marketplace-backend.onrender.com/heath
+# GET {{PORT_2}}/heath
 Authorization: {{token}}
 
 ### USER HOME pass

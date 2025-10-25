@@ -7,6 +7,7 @@ import {
   PublishType,
   TComicCreate,
   TComicCreateInput,
+  TComicUpdate,
 } from "./comic.type";
 import { chapterRepository } from "../comic_chapter/comic_chapter.repository";
 import { pageRepository } from "../comic_page/comic_page.repository";
@@ -203,8 +204,8 @@ class ComicService {
     comicDoc.nftId = nft._id;
     await comicDoc.save();
   }
-  private async uploadComicMetadata(comicId: string) {
-    const fullComic = await this.getComicById(comicId);
+  private async uploadComicMetadata(comicId: string, creatorId: string) {
+    const fullComic = await this.getComicById(comicId, creatorId);
     if (!fullComic) {
       throw new Error(`Comic not found for metadata generation: ${comicId}`);
     }
@@ -375,17 +376,18 @@ class ComicService {
       await session.commitTransaction();
       session.endSession();
 
-      if (normalizedPublishType === PublishType.NFT) {
-        const metadataCid = await this.uploadComicMetadata(
-          comicDoc._id.toString()
-        );
-        await this.attachNFTToComic(comicDoc, {
-          ...parsedNftDetails,
-          metadataCid,
-        });
-        comicDoc.nftMetadataCid = metadataCid;
-        await comicDoc.save();
-      }
+      // if (normalizedPublishType === PublishType.NFT) {
+      const metadataCid = await this.uploadComicMetadata(
+        comicDoc._id.toString(),
+        creatorId.toString()
+      );
+      await this.attachNFTToComic(comicDoc, {
+        ...parsedNftDetails,
+        metadataCid,
+      });
+      comicDoc.nftMetadataCid = metadataCid;
+      await comicDoc.save();
+      // }
       return comicDoc;
     } catch (err) {
       await session.abortTransaction();
@@ -426,8 +428,8 @@ class ComicService {
     };
   }
 
-  async getComicById(id: string) {
-    const comic = await comicRepository.findById(id, [
+  async getComicById(comicId: string, userId: string) {
+    const comic = await comicRepository.findById(comicId, [
       { path: "creatorId", select: "username avatar walletAddress" },
       { path: "nftId" },
       {
@@ -443,13 +445,20 @@ class ComicService {
     ]);
 
     if (!comic) return null;
+    const hasPaid = await transactionService.hasPurchasedNft(comicId, userId);
 
-    if (comic.publishType === "nft" && Array.isArray(comic.chapters)) {
+    if (!hasPaid) {
+      console.log("user hae not by comic");
       const firstChapter: any = comic.chapters.find(
-        (chap: any) => chap && typeof chap === "object" && "pages" in chap
+        (chap: any) =>
+          chap &&
+          typeof chap === "object" &&
+          "pages" in chap &&
+          Array.isArray(chap.pages) &&
+          chap.pages.length > 0
       );
 
-      if (firstChapter && Array.isArray(firstChapter.pages)) {
+      if (firstChapter) {
         firstChapter.pages = firstChapter.pages.slice(0, 1);
         comic.chapters = [firstChapter];
       } else {
@@ -519,12 +528,12 @@ class ComicService {
 
     const filtered = comics.map((comic) => {
       const comicObj = comic.toObject();
-      if (comicObj.publishType === PublishType.NFT) {
-        comicObj.chapters = comicObj.chapters?.map((chap: any) => ({
-          ...chap,
-          pages: [],
-        }));
-      }
+      // if (comicObj.publishType === PublishType.NFT) {
+      comicObj.chapters = comicObj.chapters?.map((chap: any) => ({
+        ...chap,
+        pages: [],
+      }));
+      // }
       return comicObj;
     });
 
@@ -551,7 +560,7 @@ class ComicService {
     // return comicRepository.updateById(id, { coverImage: upload.secure_url });
   }
 
-  async updateComic(id: string, data: Partial<TComicCreate>) {
+  async updateComic(id: string, data: Partial<TComicUpdate>) {
     const comic = await comicRepository.findById(id);
     if (!comic) throw new Error("Comic not found");
 
@@ -569,10 +578,12 @@ class ComicService {
       }
     });
 
-    if (comic.publishType === PublishType.NFT && data.nftDetails) {
+    // if (comic.publishType === PublishType.NFT && data.nftDetails) {
+    if (data.nftDetails) {
       const nftIdStr = new mongoose.Types.ObjectId(comic.nftId).toString();
       await nftService.updateByNftById(nftIdStr, data.nftDetails);
     }
+    // }
 
     await comic.save();
     return comic;
@@ -581,10 +592,10 @@ class ComicService {
     const comic = await comicRepository.findById(comicId);
     if (!comic) throw new Error("Comic not found");
 
-    if (comic.publishType === PublishType.NFT && tokenId) {
-      const nftIdStr = new mongoose.Types.ObjectId(comic.nftId).toString();
-      await nftService.updateByNftById(nftIdStr, { tokenId });
-    }
+    // if (comic.publishType === PublishType.NFT && tokenId) {
+    const nftIdStr = new mongoose.Types.ObjectId(comic.nftId).toString();
+    await nftService.updateByNftById(nftIdStr, { tokenId });
+    // }
 
     await comic.save();
     return comic;
