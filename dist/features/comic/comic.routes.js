@@ -10,6 +10,7 @@ const auth_1 = require("../../middleware/auth");
 const verifyRole_1 = require("../../middleware/verifyRole");
 const user_type_1 = require("../user/user.type");
 const router = (0, express_1.Router)();
+router.get("/", (req, res) => res.send("hello comics"));
 /**
  * @swagger
  * tags:
@@ -461,6 +462,84 @@ router.get("/all", comic_controller_1.comicController.getAll);
 router.get("/:id", comic_controller_1.comicController.getOne);
 /**
  * @swagger
+ * /api/comics/preview/{comicId}:
+ *   get:
+ *     summary: Get a single comic by ID with full details
+ *     tags: [Comics]
+ *     parameters:
+ *       - in: path
+ *         name: comicId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Comic ID
+ *         example: "507f1f77bcf86cd799439011"
+ *     responses:
+ *       200:
+ *         description: Comic found with chapters and pages
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 status:
+ *                   type: number
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     comic:
+ *                       $ref: '#/components/schemas/Comic'
+ *       404:
+ *         description: Comic not found
+ *       400:
+ *         description: Invalid comic ID
+ */
+router.get("/preview/:comicId", comic_controller_1.comicController.getOneByPreview);
+/**
+ * @swagger
+ * /api/comics/paid/{comicId}:
+ *   get:
+ *     summary: Get a single comic by ID with full details but must have paid
+ *     tags: [Comics]
+ *     parameters:
+ *       - in: path
+ *         name: comicId
+ *         required: true
+ *         schema:
+ *           type: string
+ *         description: Comic ID
+ *         example: "507f1f77bcf86cd799439011"
+ *     responses:
+ *       200:
+ *         description: Comic found with chapters and pages
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success:
+ *                   type: boolean
+ *                 status:
+ *                   type: number
+ *                 message:
+ *                   type: string
+ *                 data:
+ *                   type: object
+ *                   properties:
+ *                     comic:
+ *                       $ref: '#/components/schemas/Comic'
+ *       404:
+ *         description: Comic not found
+ *       400:
+ *         description: Invalid comic ID
+ */
+router.get("/paid/:comicId", comic_controller_1.comicController.getPaidComicById);
+/**
+ * @swagger
  * /api/comics/{id}:
  *   put:
  *     summary: Update comic basic information
@@ -516,6 +595,38 @@ router.get("/:id", comic_controller_1.comicController.getOne);
  *         description: Comic not found
  */
 router.put("/:id", auth_1.auth, (0, verifyRole_1.verifyRole)(user_type_1.Roles.CREATOR), comic_controller_1.comicController.update);
+/**
+ * @swagger
+ * /api/comics/token/{comicId}:
+ *   put:
+ *     summary: Update comic after nft is minted so we can use the token id
+ *     tags: [Comics]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: comicId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               tokenId:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Comic updated successfully
+ *       400:
+ *         description: Bad request or validation error
+ *       404:
+ *         description: Comic not found
+ */
+router.put("/token/:comicId", auth_1.auth, (0, verifyRole_1.verifyRole)(user_type_1.Roles.CREATOR), comic_controller_1.comicController.updateTokenId);
 /**
  * @swagger
  * /api/comics/{id}/cover:

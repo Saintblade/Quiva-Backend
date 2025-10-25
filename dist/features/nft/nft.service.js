@@ -17,6 +17,11 @@ class NftService {
             return nft_repository_1.nftRepository.create(data);
         });
     }
+    getAllNft() {
+        return __awaiter(this, void 0, void 0, function* () {
+            return yield nft_repository_1.nftRepository.getAll();
+        });
+    }
     findNftByComic(comicId) {
         return __awaiter(this, void 0, void 0, function* () {
             return nft_repository_1.nftRepository.findByEntity({ comicId });

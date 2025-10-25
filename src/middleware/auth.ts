@@ -35,6 +35,6 @@ export const auth: RequestHandler = (
 
     next();
   } catch (error) {
-    next(error); // pass to global handler
+    next(error); 
   }
 };

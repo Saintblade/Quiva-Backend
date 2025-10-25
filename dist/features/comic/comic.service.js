@@ -33,6 +33,7 @@ const comic_page_type_1 = require("../comic_page/comic_page.type");
 const nft_service_1 = require("../nft/nft.service");
 const nft_type_1 = require("../nft/nft.type");
 const pinata_1 = __importDefault(require("../../lib/pinata"));
+const transaction_service_1 = require("../transaction/transaction.service");
 class ComicService {
     normalizePublishType(publishType) {
         if (!publishType)
@@ -160,13 +161,13 @@ class ComicService {
             if (!fullComic) {
                 throw new Error(`Comic not found for metadata generation: ${comicId}`);
             }
-            const chaptersMetadata = (fullComic.chapters || []).map((ch) => ({
-                chapterNumber: ch.chapterNumber,
-                title: ch.title,
-                pages: (ch.pages || []).map((p) => ({
+            const chaptersMetadata = (fullComic.chapters || []).map((chap) => ({
+                chapterNumber: chap.chapterNumber,
+                title: chap.title,
+                pages: (chap.pages || []).map((p) => ({
                     pageNumber: p.pageNumber,
                     imageUrl: p.imageUrl,
-                    imageCid: p.imageCid
+                    imageCid: p.imageCid,
                 })),
             }));
             const metadata = {
@@ -290,7 +291,7 @@ class ComicService {
         return __awaiter(this, arguments, void 0, function* (userId, limit = 20, skip = 0, filters = {}) {
             const query = this.buildComicQuery(Object.assign(Object.assign({}, filters), { creatorId: userId }));
             const sortOptions = this.getSortOptions(filters.sortBy, filters.sortOrder);
-            const comics = yield comic_repository_1.comicRepository.getAll(undefined, Object.assign({ creatorId: userId }, query), [{ path: "creatorId", select: "username avatar" }], limit, skip, sortOptions);
+            const comics = yield comic_repository_1.comicRepository.getAll(undefined, Object.assign({ creatorId: userId }, query), [{ path: "creatorId", select: "username avatar walletAddress" }], limit, skip, sortOptions);
             const total = yield comic_repository_1.comicRepository.count(query);
             return {
                 data: comics,
@@ -307,12 +308,12 @@ class ComicService {
     }
     getComicById(id) {
         return __awaiter(this, void 0, void 0, function* () {
-            return comic_repository_1.comicRepository.findById(id, [
-                { path: "creatorId", select: "username avatar" },
+            const comic = yield comic_repository_1.comicRepository.findById(id, [
+                { path: "creatorId", select: "username avatar walletAddress" },
                 { path: "nftId" },
                 {
                     path: "chapters",
-                    select: "title totalPages chapterNumber createdAt",
+                    select: "title totalPages chapterNumber createdAt pages",
                     options: { sort: { chapterNumber: 1 } },
                     populate: {
                         path: "pages",
@@ -321,6 +322,53 @@ class ComicService {
                     },
                 },
             ]);
+            if (!comic)
+                return null;
+            if (comic.publishType === "nft" && Array.isArray(comic.chapters)) {
+                const firstChapter = comic.chapters.find((chap) => chap && typeof chap === "object" && "pages" in chap);
+                if (firstChapter && Array.isArray(firstChapter.pages)) {
+                    firstChapter.pages = firstChapter.pages.slice(0, 1);
+                    comic.chapters = [firstChapter];
+                }
+                else {
+                    comic.chapters = [];
+                }
+            }
+            return comic;
+        });
+    }
+    getComicPreviewById(comicId) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const comic = yield comic_repository_1.comicRepository.findById(comicId, [
+                { path: "creatorId", select: "username avatar walletAddress" },
+                { path: "nftId" },
+                {
+                    path: "chapters",
+                    select: "title totalPages chapterNumber createdAt",
+                    options: { sort: { chapterNumber: 1 }, limit: 1 },
+                    populate: {
+                        path: "pages",
+                        select: "pageNumber imageUrl",
+                        options: { sort: { pageNumber: 1 }, limit: 1 },
+                    },
+                },
+            ]);
+            return comic;
+        });
+    }
+    getPaidComicById(comicId, userId) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const comic = yield comic_repository_1.comicRepository.findById(comicId, [
+                { path: "chapters", populate: { path: "pages" } },
+            ]);
+            if (!comic)
+                throw new Error("Comic not found");
+            if (comic.publishType === comic_type_1.PublishType.NFT) {
+                const hasPaid = yield transaction_service_1.transactionService.hasPurchasedNft(comicId, userId);
+                if (!hasPaid)
+                    throw new Error("Payment required to access this comic");
+            }
+            return comic;
         });
     }
     getComics() {
@@ -328,8 +376,7 @@ class ComicService {
             const query = this.buildComicQuery(filters);
             const sortOptions = this.getSortOptions(filters.sortBy, filters.sortOrder);
             const comics = yield comic_repository_1.comicRepository.getAll(undefined, Object.assign({}, query), [
-                { path: "creatorId", select: "username avatar" },
-                { path: "nftId" },
+                { path: "creatorId", select: "username avatar walletAddress" },
                 {
                     path: "chapters",
                     select: "title totalPages chapterNumber createdAt",
@@ -341,14 +388,22 @@ class ComicService {
                     },
                 },
             ], limit, skip, sortOptions);
+            const filtered = comics.map((comic) => {
+                var _a;
+                const comicObj = comic.toObject();
+                if (comicObj.publishType === comic_type_1.PublishType.NFT) {
+                    comicObj.chapters = (_a = comicObj.chapters) === null || _a === void 0 ? void 0 : _a.map((chap) => (Object.assign(Object.assign({}, chap), { pages: [] })));
+                }
+                return comicObj;
+            });
             const total = yield comic_repository_1.comicRepository.count(query);
             return {
-                data: comics,
+                data: filtered,
                 pagination: {
                     total,
                     limit,
                     skip,
-                    hasMore: skip + comics.length < total,
+                    hasMore: skip + filtered.length < total,
                     currentPage: Math.floor(skip / limit) + 1,
                     totalPages: Math.ceil(total / limit),
                 },
@@ -369,7 +424,6 @@ class ComicService {
             const comic = yield comic_repository_1.comicRepository.findById(id);
             if (!comic)
                 throw new Error("Comic not found");
-            // Update basic fields
             const basicFields = [
                 "title",
                 "description",
@@ -385,6 +439,19 @@ class ComicService {
             if (comic.publishType === comic_type_1.PublishType.NFT && data.nftDetails) {
                 const nftIdStr = new mongoose_1.default.Types.ObjectId(comic.nftId).toString();
                 yield nft_service_1.nftService.updateByNftById(nftIdStr, data.nftDetails);
+            }
+            yield comic.save();
+            return comic;
+        });
+    }
+    updateTokenId(comicId, tokenId) {
+        return __awaiter(this, void 0, void 0, function* () {
+            const comic = yield comic_repository_1.comicRepository.findById(comicId);
+            if (!comic)
+                throw new Error("Comic not found");
+            if (comic.publishType === comic_type_1.PublishType.NFT && tokenId) {
+                const nftIdStr = new mongoose_1.default.Types.ObjectId(comic.nftId).toString();
+                yield nft_service_1.nftService.updateByNftById(nftIdStr, { tokenId });
             }
             yield comic.save();
             return comic;
