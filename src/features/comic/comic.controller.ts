@@ -92,9 +92,11 @@ export const comicController = {
     }
   },
 
-  async getOne(req: Request, res: Response) {
+  async getOne(req: AuthRequest, res: Response) {
     try {
-      const comic = await comicService.getComicById(req.params.id);
+      const comicId = req.params.comicId;
+      const userId = req._id as string;
+      const comic = await comicService.getComicById(comicId, userId);
       if (!comic) return res.status(404).json({ message: "Comic not found" });
       return ResponseHandler(res, 200, "Single comic fetched", { comic });
     } catch (err: any) {
