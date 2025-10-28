@@ -9,6 +9,7 @@ const multer_1 = __importDefault(require("../../lib/multer"));
 const auth_1 = require("../../middleware/auth");
 const verifyRole_1 = require("../../middleware/verifyRole");
 const user_type_1 = require("../user/user.type");
+const optionalAuth_1 = require("../../middleware/optionalAuth");
 const router = (0, express_1.Router)();
 router.get("/", (req, res) => res.send("hello comics"));
 /**
@@ -423,18 +424,20 @@ router.get("/user_comic", auth_1.auth, comic_controller_1.comicController.getCom
 router.get("/all", comic_controller_1.comicController.getAll);
 /**
  * @swagger
- * /api/comics/{id}:
+ * /api/comics/{comicId}:
  *   get:
  *     summary: Get a single comic by ID with full details
  *     tags: [Comics]
+ *     security:
+ *       - bearerAuth: []
  *     parameters:
  *       - in: path
- *         name: id
+ *         name: comicId
  *         required: true
  *         schema:
  *           type: string
  *         description: Comic ID
- *         example: "507f1f77bcf86cd799439011"
+ *         example: "68fc814bfe045ac7e5849d83"
  *     responses:
  *       200:
  *         description: Comic found with chapters and pages
@@ -459,7 +462,7 @@ router.get("/all", comic_controller_1.comicController.getAll);
  *       400:
  *         description: Invalid comic ID
  */
-router.get("/:id", comic_controller_1.comicController.getOne);
+router.get("/:comicId", optionalAuth_1.optionalAuth, comic_controller_1.comicController.getOne);
 /**
  * @swagger
  * /api/comics/preview/{comicId}:
@@ -473,7 +476,7 @@ router.get("/:id", comic_controller_1.comicController.getOne);
  *         schema:
  *           type: string
  *         description: Comic ID
- *         example: "507f1f77bcf86cd799439011"
+ *         example: "68fc814bfe045ac7e5849d83"
  *     responses:
  *       200:
  *         description: Comic found with chapters and pages
@@ -512,7 +515,7 @@ router.get("/preview/:comicId", comic_controller_1.comicController.getOneByPrevi
  *         schema:
  *           type: string
  *         description: Comic ID
- *         example: "507f1f77bcf86cd799439011"
+ *         example: "68fc814bfe045ac7e5849d83"
  *     responses:
  *       200:
  *         description: Comic found with chapters and pages

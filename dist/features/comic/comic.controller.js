@@ -97,7 +97,9 @@ exports.comicController = {
     getOne(req, res) {
         return __awaiter(this, void 0, void 0, function* () {
             try {
-                const comic = yield comic_service_1.comicService.getComicById(req.params.id);
+                const comicId = req.params.comicId;
+                const userId = req._id;
+                const comic = yield comic_service_1.comicService.getComicById(comicId, userId);
                 if (!comic)
                     return res.status(404).json({ message: "Comic not found" });
                 return (0, ResponseHandler_1.ResponseHandler)(res, 200, "Single comic fetched", { comic });

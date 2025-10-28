@@ -1,5 +1,9 @@
 import mongoose from "mongoose";
-
+// import ComicModel from "../features/comic/comic.model";
+// import { ComicChapterModel } from "../features/comic_chapter/comic_chapter.model";
+// import { ComicPageModel } from "../features/comic_page/comic_page.model";
+// import {TransactionModel} from "../features/transaction/transaction.model";
+// import { NFTModel } from "../features/nft/nft.model";
 const connectDB = async (): Promise<any> => {
   try {
     const mongoUri = process.env.MONGODB_URI;
@@ -15,6 +19,12 @@ const connectDB = async (): Promise<any> => {
     };
 
     const db = await mongoose.connect(mongoUri);
+        // await ComicModel.deleteMany({});
+        // await ComicChapterModel.deleteMany({});
+        // await ComicPageModel.deleteMany({});
+        // await TransactionModel.deleteMany({});
+        // await NFTModel.deleteMany({});
+
 
     console.log("✅ MongoDB Connected Successfully");
     console.log("📍 Connected to:", mongoose.connection.host);

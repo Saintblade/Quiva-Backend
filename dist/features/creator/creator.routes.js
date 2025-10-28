@@ -38,4 +38,6 @@ const controller = __importStar(require("./creator.controller"));
 const router = (0, express_1.Router)();
 router.post('/approve-creator', controller.creatorApproval);
 router.get('/check-approval/:address', controller.checkApproveCreator);
+router.post('/approve-free-creator', controller.creatorFreeApproval);
+router.get('/check-free-approval/:address', controller.checkFreeApproveCreator);
 exports.default = router;

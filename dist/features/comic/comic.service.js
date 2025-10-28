@@ -155,9 +155,9 @@ class ComicService {
             yield comicDoc.save();
         });
     }
-    uploadComicMetadata(comicId) {
+    uploadComicMetadata(comicId, creatorId) {
         return __awaiter(this, void 0, void 0, function* () {
-            const fullComic = yield this.getComicById(comicId);
+            const fullComic = yield this.getComicById(comicId, creatorId);
             if (!fullComic) {
                 throw new Error(`Comic not found for metadata generation: ${comicId}`);
             }
@@ -272,12 +272,12 @@ class ComicService {
                 yield comic_repository_1.comicRepository.saveWithSession(comicDoc, session);
                 yield session.commitTransaction();
                 session.endSession();
-                if (normalizedPublishType === comic_type_1.PublishType.NFT) {
-                    const metadataCid = yield this.uploadComicMetadata(comicDoc._id.toString());
-                    yield this.attachNFTToComic(comicDoc, Object.assign(Object.assign({}, parsedNftDetails), { metadataCid }));
-                    comicDoc.nftMetadataCid = metadataCid;
-                    yield comicDoc.save();
-                }
+                // if (normalizedPublishType === PublishType.NFT) {
+                const metadataCid = yield this.uploadComicMetadata(comicDoc._id.toString(), creatorId.toString());
+                yield this.attachNFTToComic(comicDoc, Object.assign(Object.assign({}, parsedNftDetails), { metadataCid }));
+                comicDoc.nftMetadataCid = metadataCid;
+                yield comicDoc.save();
+                // }
                 return comicDoc;
             }
             catch (err) {
@@ -306,9 +306,9 @@ class ComicService {
             };
         });
     }
-    getComicById(id) {
+    getComicById(comicId, userId) {
         return __awaiter(this, void 0, void 0, function* () {
-            const comic = yield comic_repository_1.comicRepository.findById(id, [
+            const comic = yield comic_repository_1.comicRepository.findById(comicId, [
                 { path: "creatorId", select: "username avatar walletAddress" },
                 { path: "nftId" },
                 {
@@ -324,9 +324,15 @@ class ComicService {
             ]);
             if (!comic)
                 return null;
-            if (comic.publishType === "nft" && Array.isArray(comic.chapters)) {
-                const firstChapter = comic.chapters.find((chap) => chap && typeof chap === "object" && "pages" in chap);
-                if (firstChapter && Array.isArray(firstChapter.pages)) {
+            const hasPaid = yield transaction_service_1.transactionService.hasPurchasedNft(comicId, userId);
+            if (!hasPaid) {
+                console.log("user hae not by comic");
+                const firstChapter = comic.chapters.find((chap) => chap &&
+                    typeof chap === "object" &&
+                    "pages" in chap &&
+                    Array.isArray(chap.pages) &&
+                    chap.pages.length > 0);
+                if (firstChapter) {
                     firstChapter.pages = firstChapter.pages.slice(0, 1);
                     comic.chapters = [firstChapter];
                 }
@@ -391,9 +397,9 @@ class ComicService {
             const filtered = comics.map((comic) => {
                 var _a;
                 const comicObj = comic.toObject();
-                if (comicObj.publishType === comic_type_1.PublishType.NFT) {
-                    comicObj.chapters = (_a = comicObj.chapters) === null || _a === void 0 ? void 0 : _a.map((chap) => (Object.assign(Object.assign({}, chap), { pages: [] })));
-                }
+                // if (comicObj.publishType === PublishType.NFT) {
+                comicObj.chapters = (_a = comicObj.chapters) === null || _a === void 0 ? void 0 : _a.map((chap) => (Object.assign(Object.assign({}, chap), { pages: [] })));
+                // }
                 return comicObj;
             });
             const total = yield comic_repository_1.comicRepository.count(query);
@@ -436,10 +442,12 @@ class ComicService {
                     comic[field] = data[field];
                 }
             });
-            if (comic.publishType === comic_type_1.PublishType.NFT && data.nftDetails) {
+            // if (comic.publishType === PublishType.NFT && data.nftDetails) {
+            if (data.nftDetails) {
                 const nftIdStr = new mongoose_1.default.Types.ObjectId(comic.nftId).toString();
                 yield nft_service_1.nftService.updateByNftById(nftIdStr, data.nftDetails);
             }
+            // }
             yield comic.save();
             return comic;
         });
@@ -449,10 +457,10 @@ class ComicService {
             const comic = yield comic_repository_1.comicRepository.findById(comicId);
             if (!comic)
                 throw new Error("Comic not found");
-            if (comic.publishType === comic_type_1.PublishType.NFT && tokenId) {
-                const nftIdStr = new mongoose_1.default.Types.ObjectId(comic.nftId).toString();
-                yield nft_service_1.nftService.updateByNftById(nftIdStr, { tokenId });
-            }
+            // if (comic.publishType === PublishType.NFT && tokenId) {
+            const nftIdStr = new mongoose_1.default.Types.ObjectId(comic.nftId).toString();
+            yield nft_service_1.nftService.updateByNftById(nftIdStr, { tokenId });
+            // }
             yield comic.save();
             return comic;
         });

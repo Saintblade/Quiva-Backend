@@ -42,7 +42,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
     });
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.checkApproveCreator = exports.creatorApproval = void 0;
+exports.checkFreeApproveCreator = exports.creatorFreeApproval = exports.checkApproveCreator = exports.creatorApproval = void 0;
 const creatorService = __importStar(require("./creator.service"));
 const creatorApproval = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     // const result = await creatorService.creatorService();
@@ -55,3 +55,14 @@ const checkApproveCreator = (req, res) => __awaiter(void 0, void 0, void 0, func
     res.status(200).json(result);
 });
 exports.checkApproveCreator = checkApproveCreator;
+const creatorFreeApproval = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    // const result = await creatorService.creatorService();
+    const result = yield creatorService.approveFreeComicCreator(req, res);
+    res.status(200).json(result);
+});
+exports.creatorFreeApproval = creatorFreeApproval;
+const checkFreeApproveCreator = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
+    const result = yield creatorService.checkIfFreeCreatorApproved(req, res);
+    res.status(200).json(result);
+});
+exports.checkFreeApproveCreator = checkFreeApproveCreator;

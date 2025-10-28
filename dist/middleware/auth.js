@@ -26,7 +26,7 @@ const auth = (req, _res, next) => {
         next();
     }
     catch (error) {
-        next(error); // pass to global handler
+        next(error);
     }
 };
 exports.auth = auth;

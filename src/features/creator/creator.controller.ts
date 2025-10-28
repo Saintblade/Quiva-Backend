@@ -11,3 +11,14 @@ export const checkApproveCreator = async (req: Request<{ address: string }>, res
   const result = await creatorService.checkIfCreatorApproved(req, res);
   res.status(200).json(result);
 };
+
+export const creatorFreeApproval = async (req: Request, res: Response) => {
+  // const result = await creatorService.creatorService();
+  const result = await creatorService.approveFreeComicCreator(req, res);
+  res.status(200).json(result);
+};
+
+export const checkFreeApproveCreator = async (req: Request<{ address: string }>, res: Response) => {
+  const result = await creatorService.checkIfFreeCreatorApproved(req, res);
+  res.status(200).json(result);
+};

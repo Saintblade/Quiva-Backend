@@ -13,6 +13,11 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 const mongoose_1 = __importDefault(require("mongoose"));
+// import ComicModel from "../features/comic/comic.model";
+// import { ComicChapterModel } from "../features/comic_chapter/comic_chapter.model";
+// import { ComicPageModel } from "../features/comic_page/comic_page.model";
+// import {TransactionModel} from "../features/transaction/transaction.model";
+// import { NFTModel } from "../features/nft/nft.model";
 const connectDB = () => __awaiter(void 0, void 0, void 0, function* () {
     try {
         const mongoUri = process.env.MONGODB_URI;
@@ -25,6 +30,11 @@ const connectDB = () => __awaiter(void 0, void 0, void 0, function* () {
             socketTimeoutMS: 45000, // Close sockets after 45s
         };
         const db = yield mongoose_1.default.connect(mongoUri);
+        // await ComicModel.deleteMany({});
+        // await ComicChapterModel.deleteMany({});
+        // await ComicPageModel.deleteMany({});
+        // await TransactionModel.deleteMany({});
+        // await NFTModel.deleteMany({});
         console.log("✅ MongoDB Connected Successfully");
         console.log("📍 Connected to:", mongoose_1.default.connection.host);
         return db;
